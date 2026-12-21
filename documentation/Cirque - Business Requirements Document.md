@@ -16,8 +16,8 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 | Component | Technical & Functional Specification |
 | :---- | :---- |
 | **Canvas Background** | Pure solid white (`#FFFFFF`) with zero texture or overlay interference. |
-| **Menu Structure** | Modeled directly after [hexa.alaug.com](https://hexa.alaug.com), featuring distinct navigation options for: Play (start game), Stats, Tutorial, and More (Settings, About, Cross-promotion). |
-| **Ambient Spiral Animation** | The central spiral is persistently rendered and rotates smoothly clockwise at base idle velocity. |
+| **Menu Structure** | Layout modeled after [squared.alaug.com](https://squared.alaug.com): the Cirque icon (`cirque-spiral.svg`) and name side by side near the top, above a vertical column of buttons, featuring distinct navigation options for: Play (start game), Stats, Tutorial, and More (Settings, About, Cross-promotion). |
+| **Ambient Spiral Animation** | The Cirque icon is persistently rendered and rotates smoothly clockwise at base idle velocity. |
 | **String Emission Loop** | At recurring idle intervals, a single string unlatches from the spiral and glides outward across the viewport. |
 | **Replenishment Cycle** | Concurrently with string emission, an identical string smoothly animates back into the spiral hub, maintaining visual symmetry. |
 

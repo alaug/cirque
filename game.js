@@ -82,7 +82,6 @@ let game = null;
 let angle = 0;
 let cx, cy, orbit, hub, scale;
 let previous = performance.now() / 1000;
-let emission = previous - 1;
 const palette = ['#6640ed', '#4b62ff', '#8636ee', '#c331db', '#f03895', '#ff7050', '#f73594', '#9835f1'];
 const neon = ['#22eafa', '#398aff', '#af56ff', '#ff40ea', '#ff3487', '#ff9e4b', '#ff3487', '#af56ff'];
 const clamp = n => Math.max(0, Math.min(1, n));
@@ -95,12 +94,12 @@ function resize() {
   canvas.height = Math.round(canvas.clientHeight * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.lineCap = 'round';
-  const rect = $(game ? 'board' : 'logo').getBoundingClientRect();
+  const rect = $('board').getBoundingClientRect();
   cx = rect.x + rect.width / 2;
   cy = rect.y + rect.height / 2;
   const half = Math.min(rect.width, rect.height) / 2;
-  orbit = Math.max(1, half - (game ? 25 : 18));
-  hub = orbit * (game ? .5 : .74);
+  orbit = Math.max(1, half - 25);
+  hub = orbit * .5;
   scale = Math.min(1, orbit / 112);
 }
 new ResizeObserver(resize).observe(document.body);
@@ -149,8 +148,6 @@ function finish(now, timeout) {
   $('fire').classList.remove('charging');
   $('game').hidden = true;
   $('home').hidden = false;
-  emission = now - 1;
-  resize();
   if (timeout) $('over').showModal();
 }
 $('play').onclick = $('retry').onclick = $('try').onclick = start;
@@ -220,8 +217,6 @@ function advance(now) {
     const seconds = Math.ceil(game.deadline - now);
     if ($('time').textContent !== String(seconds)) $('time').textContent = seconds;
     $('time').classList.toggle('urgent', seconds <= 5);
-  } else {
-    angle += (now - previous) * .24;
   }
   previous = now;
 }
@@ -305,12 +300,12 @@ function drawSpiral(colors) {
     pen.translate(spiral.width / 2, spiral.height / 2);
     pen.scale(spiral.width / size, spiral.height / size);
     pen.lineCap = 'round';
-    const count = game ? 48 : 80;
+    const count = 48;
     for (let i = 1; i < count; i++) {
       const f = i * colors.length / count;
       const a = colors[Math.floor(f)], b = colors[Math.ceil(f) % colors.length];
       const color = `color-mix(in srgb, ${a}, ${b} ${(f % 1) * 100}%)`;
-      string(tau * i / count, color, hub * (game ? .025 : .018), 0, 1, pen);
+      string(tau * i / count, color, hub * .025, 0, 1, pen);
     }
   }
   ctx.save();
@@ -369,6 +364,7 @@ function draw(now) {
   const colors = dark ? neon : palette;
   const purple = dark ? '#d982ff' : '#9333ea';
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!game) return;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.setLineDash([2, 6]);
@@ -381,59 +377,40 @@ function draw(now) {
   drawSpiral(colors);
   const width = Math.max(4, hub * .055);
   const ink = dark ? '#ffffff' : '#28164f';
-  if (!game) {
-    if (now - emission > 4) {
-      emission = now;
-      draw.departure = angle;
-    }
-    const age = now - emission;
-    if (age < 1 && draw.departure !== undefined) {
-      ctx.save();
-      ctx.translate(age * innerWidth * cos(draw.departure), age * innerHeight * sin(draw.departure));
-      ctx.globalAlpha = 1 - age;
-      string(draw.departure, ink, width);
-      ctx.restore();
-    }
-    string(angle, ink, width, 0, clamp(age * 2));
-    for (const [a, size, index] of [[-.78, 1, 1], [1, .8, 5], [3.25, .9, 3]]) {
-      rosette(orbit * cos(a), orbit * sin(a), Math.min(17, orbit * .12) * size, now * .7, colors[index]);
-    }
-  } else {
-    const progress = clamp(1 + (now - game.ready) / .2);
-    if (progress) string(angle, ink, width, 0, progress);
-    if (game.input !== null) {
-      string(angle, purple, width + 1, 1 - clamp((now - game.held) * 6));
-      ctx.save();
-      ctx.rotate(angle);
-      ctx.setLineDash([2, 7]);
-      ctx.beginPath();
-      ctx.moveTo(hub, 0);
-      ctx.lineTo(hub, game.direction * Math.sqrt(orbit ** 2 - hub ** 2));
-      ctx.strokeStyle = purple;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
-    }
-    if (progress === 1) circle(hub * cos(angle), hub * sin(angle), 5 * scale, game.input === null ? ink : purple);
-    for (const t of game.targets) {
-      rosette(t.x * orbit, t.y * orbit, radius(t, now), (now - t.born) * 1.8, colors[t.color]);
-    }
-    for (const shot of game.shots) {
-      const p = position(shot, now);
-      if (now < shot.launch) string(shot.angle, purple, width, 1 - (shot.launch - now) / .11);
-      circle(p.x, p.y, 5 * scale, purple);
-    }
-    for (const b of game.bursts) {
-      const age = (now - b.hit) / .55;
-      const x = b.x * orbit, y = b.y * orbit;
-      rosette(x, y, b.r, (b.hit - b.born) * 1.8, colors[b.color], age);
-      ctx.fillStyle = colors[b.color];
-      ctx.font = 'bold 18px system-ui';
-      ctx.textAlign = 'center';
-      ctx.globalAlpha = 1 - age;
-      ctx.fillText(`+${b.reward}`, x, y - age * 24);
-      ctx.globalAlpha = 1;
-    }
+  const progress = clamp(1 + (now - game.ready) / .2);
+  if (progress) string(angle, ink, width, 0, progress);
+  if (game.input !== null) {
+    string(angle, purple, width + 1, 1 - clamp((now - game.held) * 6));
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.setLineDash([2, 7]);
+    ctx.beginPath();
+    ctx.moveTo(hub, 0);
+    ctx.lineTo(hub, game.direction * Math.sqrt(orbit ** 2 - hub ** 2));
+    ctx.strokeStyle = purple;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (progress === 1) circle(hub * cos(angle), hub * sin(angle), 5 * scale, game.input === null ? ink : purple);
+  for (const t of game.targets) {
+    rosette(t.x * orbit, t.y * orbit, radius(t, now), (now - t.born) * 1.8, colors[t.color]);
+  }
+  for (const shot of game.shots) {
+    const p = position(shot, now);
+    if (now < shot.launch) string(shot.angle, purple, width, 1 - (shot.launch - now) / .11);
+    circle(p.x, p.y, 5 * scale, purple);
+  }
+  for (const b of game.bursts) {
+    const age = (now - b.hit) / .55;
+    const x = b.x * orbit, y = b.y * orbit;
+    rosette(x, y, b.r, (b.hit - b.born) * 1.8, colors[b.color], age);
+    ctx.fillStyle = colors[b.color];
+    ctx.font = 'bold 18px system-ui';
+    ctx.textAlign = 'center';
+    ctx.globalAlpha = 1 - age;
+    ctx.fillText(`+${b.reward}`, x, y - age * 24);
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
 }
