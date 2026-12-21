@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 624 608" role="img" aria-labelledby="title">
+  <title id="title">Cirque spiral in five curved neon tubes</title>
+  <defs>
+    <linearGradient id="night" x2=".86" y2="1">
+      <stop stop-color="#302e3c"/>
+      <stop offset="1" stop-color="#0c0d14"/>
+    </linearGradient>
+    <linearGradient id="violet-gold" gradientUnits="userSpaceOnUse" x1="189" y1="49" x2="185" y2="351">
+      <stop stop-color="#7b32ff"/>
+      <stop offset=".18" stop-color="#d22cff"/>
+      <stop offset=".39" stop-color="#ff209f"/>
+      <stop offset=".56" stop-color="#ff3761"/>
+      <stop offset=".78" stop-color="#ff801e"/>
+      <stop offset=".97" stop-color="#ffdf16"/>
+      <stop offset="1" stop-color="#ffed30"/>
+    </linearGradient>
+    <linearGradient id="north" href="#violet-gold" x1="517" y1="158" x2="257" y2="230"/>
+    <linearGradient id="east" href="#violet-gold" x1="517" y1="448" x2="386" y2="189"/>
+    <linearGradient id="south" href="#violet-gold" x1="215" y1="537" x2="414" y2="327"/>
+    <linearGradient id="west" href="#violet-gold" x1="70" y1="339" x2="330" y2="401"/>
+    <g id="tubes" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke="url(#violet-gold)" d="M301 44C219 55 149 122 142 205C135 284 181 345 250 361C258 363 261 353 253 349C197 319 176 261 182 202C189 132 237 78 304 56C313 53 310 43 301 44Z"/>
+      <path stroke="url(#north)" d="M551 201C510 124 438 90 366 104C287 119 226 187 243 261C245 269 254 269 256 261C269 200 313 157 374 142C440 126 506 158 540 207C545 214 555 210 551 201Z"/>
+      <path stroke="url(#east)" d="M482 515C550 458 568 358 525 288C481 213 389 180 329 225C322 230 326 238 334 236C400 224 463 252 495 309C532 373 517 454 473 506C468 513 475 521 482 515Z"/>
+      <path stroke="url(#south)" d="M161 525C232 573 324 563 389 503C459 439 461 344 398 292C391 286 384 293 389 301C423 358 410 429 367 476C315 531 232 541 167 513C159 510 154 520 161 525Z"/>
+      <path stroke="url(#west)" d="M58 249C44 334 90 411 161 441C236 474 322 445 349 380C352 372 343 367 337 374C295 417 227 428 168 402C106 375 70 316 70 249C70 241 60 240 58 249Z"/>
+    </g>
+    <filter id="aura" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="17"/>
+    </filter>
+    <filter id="glow" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="glass" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="1.6" result="shine"/>
+      <feComponentTransfer in="SourceGraphic">
+        <feFuncR type="linear" slope=".35" intercept=".65"/>
+        <feFuncG type="linear" slope=".35" intercept=".65"/>
+        <feFuncB type="linear" slope=".35" intercept=".65"/>
+      </feComponentTransfer>
+      <feGaussianBlur stdDeviation=".55"/>
+      <feMerge><feMergeNode in="shine"/><feMergeNode/></feMerge>
+    </filter>
+  </defs>
+  <rect id="background" width="624" height="608" fill="url(#night)"/>
+  <g fill="none">
+    <use href="#tubes" stroke-width="32" opacity=".77" filter="url(#aura)"/>
+    <use href="#tubes" stroke-width="15" opacity=".76" filter="url(#glow)"/>
+    <use href="#tubes" stroke-width="12" opacity=".75"/>
+    <use href="#tubes" stroke-width="4.5" filter="url(#glass)"/>
+  </g>
+</svg>
