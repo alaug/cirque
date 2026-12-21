@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const spiral = document.createElement('canvas');
+const fontFamily = getComputedStyle(document.documentElement).fontFamily;
 const tau = Math.PI * 2;
 const profiles = {
   Easy:   { speed: .66, interval: .84, life: 12, shrink: 3 },
@@ -473,7 +474,7 @@ function draw(now) {
     const x = b.x * orbit, y = b.y * orbit;
     rosette(x, y, b.r, (b.hit - b.born) * 1.8, colors[b.color], age);
     ctx.fillStyle = colors[b.color];
-    ctx.font = 'bold 18px system-ui';
+    ctx.font = `bold 18px ${fontFamily}`;
     ctx.textAlign = 'center';
     ctx.globalAlpha = 1 - age;
     ctx.fillText(`+${b.reward}`, x, y - age * 24);

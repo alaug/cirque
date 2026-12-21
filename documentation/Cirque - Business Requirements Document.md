@@ -9,6 +9,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 * **Platform:** Web-based Single Page Application (SPA) highly optimized for mobile browsers, with responsive support across desktop environments.  
 * **Core Concept:** An arcade-style precision-timing game driven by a central, continuously spinning radial spiral and reactive surrounding target circles.  
 * **Design Reference:** Primary UI architecture, home screen menu structure, and the "About" modal are modeled directly after [hexa.alaug.com](https://hexa.alaug.com).  
+* **Typography:** Gotham is preferred; when it is not installed or supplied as a licensed webfont, the interface falls back to Avenir Next, Century Gothic, then the system sans-serif. Text throughout the app uses a bold weight.
 * **Game Board Layout:** In-game visual composition will strictly follow the layout specified in the reference image (pending delivery by product owner).
 
 # **2\. Home Screen Requirements**
