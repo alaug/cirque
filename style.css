@@ -33,9 +33,13 @@ main {
 section { display: flex; flex-direction: column; align-items: center; }
 #home { align-self: start; gap: clamp(28px,7dvh,60px); padding-top: min(35vw,16dvh); }
 .brand { display: flex; align-items: center; gap: 14px; }
-#logo { width: 60px; height: 60px; animation: spin 26s linear infinite; }
-@keyframes spin { to { transform: rotate(1turn); } }
-@media (prefers-reduced-motion: reduce) { #logo { animation: none; } }
+#logo { width: 60px; height: 60px; }
+#home:not([hidden]) #logo { animation: logo-entrance .8s cubic-bezier(.22,1,.36,1) backwards; }
+@keyframes logo-entrance {
+  from { transform: rotate(-1turn) scale(0); }
+  to { transform: rotate(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { #home:not([hidden]) #logo { animation: none; } }
 h1 { font-size: 42px; line-height: 1.3; margin: 0; font-weight: 400; }
 button, a { font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; touch-action: manipulation; }
 button { border: none; background: none; min-height: 44px; padding: 0 10px; transition: transform .12s, filter .12s; }

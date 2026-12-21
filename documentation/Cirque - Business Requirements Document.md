@@ -17,7 +17,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 | :---- | :---- |
 | **Canvas Background** | Pure solid white (`#FFFFFF`) with zero texture or overlay interference. |
 | **Menu Structure** | Layout modeled after [squared.alaug.com](https://squared.alaug.com): the Cirque icon (`cirque-spiral.svg`) and name side by side near the top, above a vertical column of buttons, featuring distinct navigation options for: Play (start game), Stats, Tutorial, and More (Settings, About, Cross-promotion). |
-| **Ambient Spiral Animation** | The Cirque icon is persistently rendered and rotates smoothly clockwise at base idle velocity. |
+| **Ambient Spiral Animation** | Each time the home screen is entered, the Cirque icon grows from zero size while rotating clockwise to its full size, then remains still. With reduced motion enabled, it appears at full size without animation. |
 | **String Emission Loop** | At recurring idle intervals, a single string unlatches from the spiral and glides outward across the viewport. |
 | **Replenishment Cycle** | Concurrently with string emission, an identical string smoothly animates back into the spiral hub, maintaining visual symmetry. |
 
