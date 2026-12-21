@@ -16,7 +16,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 | Component | Technical & Functional Specification |
 | :---- | :---- |
 | **Canvas Background** | Pure solid white (`#FFFFFF`) with zero texture or overlay interference. |
-| **Menu Structure** | Layout modeled after [squared.alaug.com](https://squared.alaug.com): the Cirque icon (`cirque-spiral.svg`) and name side by side near the top, above a vertical column of buttons, featuring distinct navigation options for: Play (start game), Stats, Tutorial, and More (Settings, About, Cross-promotion). |
+| **Menu Structure** | Layout modeled after [squared.alaug.com](https://squared.alaug.com): the Cirque icon (`cirque-spiral.svg`) and name side by side near the top, above a vertical column of buttons, featuring distinct navigation options for: Play (start game), Stats, Tutorial, and More (Settings, About, Cross-promotion). Each opens a dedicated screen with a header and back arrow; browser Back and direct links to `#play`, `#stats`, `#tutorial`, and `#more` are supported. |
 | **Ambient Spiral Animation** | Each time the home screen is entered, the Cirque icon grows from zero size while rotating clockwise to its full size, then remains still. With reduced motion enabled, it appears at full size without animation. |
 | **String Emission Loop** | At recurring idle intervals, a single string unlatches from the spiral and glides outward across the viewport. |
 | **Replenishment Cycle** | Concurrently with string emission, an identical string smoothly animates back into the spiral hub, maintaining visual symmetry. |
@@ -64,7 +64,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 
 # **4\. Player Statistics (Stats) Requirements**
 
-All player telemetry must be stored client-side via Web Storage (`localStorage` / `IndexedDB`) and surfaced through a dedicated Stats screen displaying:
+All player telemetry must be stored client-side via Web Storage (`localStorage` / `IndexedDB`) and surfaced through a dedicated Stats screen with a grid of cards displaying:
 
 | Metric Identifier | Description | Data Format |
 | :---- | :---- | :---- |
@@ -92,7 +92,7 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
 
 ## **6.2 About**
 
-* Architectural layout, typography, and content attribution strictly structured after the information modal at [hexa.alaug.com](https://hexa.alaug.com).
+* Architectural layout, typography, and content attribution follow the About tab at [squared.alaug.com](https://squared.alaug.com), within the More screen.
 
 ## **6.3 Cross-Promotion ("Games")**
 

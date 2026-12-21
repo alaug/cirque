@@ -16,70 +16,105 @@
         <h1>Cirque</h1>
       </div>
       <nav aria-label="Main menu">
-        <button class="primary" id="play"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4Q5 1 8 2.7L21 10.4Q23 12 21 13.6L8 21.3Q5 23 5 20Z"/></svg>Play</button>
-        <button data-open="stats"><svg viewBox="0 0 24 24"><path stroke-width="3.5" d="M5 19v-6m7 6V5m7 14V9"/></svg>Stats</button>
-        <button data-open="tutorial"><svg viewBox="0 0 24 24"><path d="M3 5Q8 3 12 6Q16 3 21 5V19Q16 17 12 20Q8 17 3 19ZM12 6V20"/></svg>Tutorial</button>
-        <button data-open="more"><svg viewBox="0 0 24 24"><path stroke-width="3.8" d="M5 12h0m7 0h0m7 0h0"/></svg>More</button>
+        <button class="primary" id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M5 4Q5 1 8 2.7L21 10.4Q23 12 21 13.6L8 21.3Q5 23 5 20Z"/></svg>Play</button>
+        <button data-open="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.5" d="M5 19v-6m7 6V5m7 14V9"/></svg>Stats</button>
+        <button data-open="tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5Q8 3 12 6Q16 3 21 5V19Q16 17 12 20Q8 17 3 19ZM12 6V20"/></svg>Tutorial</button>
+        <button data-open="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.8" d="M5 12h0m7 0h0m7 0h0"/></svg>More</button>
       </nav>
     </section>
-    <section id="game" hidden>
-      <header>
-        <button id="exit" aria-label="End game"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <div>Time<strong id="time">30</strong></div>
-        <div>Score<strong id="score">0</strong></div>
+    <section id="game" class="screen" aria-labelledby="game-title" hidden>
+      <header class="screen-header">
+        <button class="back-btn" id="exit" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+        <h2 id="game-title">Play</h2>
       </header>
-      <div id="board"></div>
-      <footer>
-        <button id="reverse"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M21 20v-6h-6M3 10a9.3 9.3 0 0 1 17-3M21 14a9.3 9.3 0 0 1-17 3"/></svg>Reverse</button>
-        <button class="primary" id="fire">Hold &amp; release</button>
-      </footer>
+      <div class="screen-content" id="game-content">
+        <div class="game-hud">
+          <div>Time<strong id="time">30</strong></div>
+          <div>Score<strong id="score">0</strong></div>
+        </div>
+        <div id="board"></div>
+        <footer>
+          <button id="reverse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M21 20v-6h-6M3 10a9.3 9.3 0 0 1 17-3M21 14a9.3 9.3 0 0 1-17 3"/></svg>Reverse</button>
+          <button class="primary" id="fire">Hold &amp; release</button>
+        </footer>
+      </div>
+      <div class="screen-content game-over" id="over" hidden>
+        <h3>Game over</h3>
+        <strong id="result"></strong>
+        <p id="summary"></p>
+        <button class="primary" id="retry">Play again</button>
+        <button id="back">Home</button>
+      </div>
+    </section>
+    <section id="stats" class="screen" aria-labelledby="statsTitle" hidden>
+      <header class="screen-header">
+        <button class="back-btn" data-back aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+        <h2 id="statsTitle">Stats</h2>
+      </header>
+      <div class="screen-content stats-container">
+        <div class="stat-card"><strong id="played"></strong><span>Games played</span></div>
+        <div class="stat-card"><strong id="best"></strong><span>High score</span></div>
+        <div class="stat-card wide"><strong id="longest"></strong><span>Longest game</span></div>
+        <div class="stat-card"><strong id="plain"></strong><span>Games without power-ups</span></div>
+        <div class="stat-card"><strong id="days"></strong><span>Days since last game</span></div>
+        <div class="stat-card wide">
+          <div class="stat-breakdown" id="sizes"></div>
+          <span>Games by board size</span>
+        </div>
+      </div>
+    </section>
+    <section id="tutorial" class="screen" aria-labelledby="tutorialTitle" hidden>
+      <header class="screen-header">
+        <button class="back-btn" data-back aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+        <h2 id="tutorialTitle">Tutorial</h2>
+      </header>
+      <div class="screen-content">
+        <div class="tabs" role="tablist" aria-label="Tutorial sections">
+          <button class="tab" id="basics-tab" role="tab" aria-selected="true" aria-controls="basics">basics</button>
+          <button class="tab" id="tips-tab" role="tab" aria-selected="false" aria-controls="tips" tabindex="-1">tips</button>
+        </div>
+        <div class="tab-panel" id="basics" role="tabpanel" aria-labelledby="basics-tab">
+          <p>The thickest string from the spiral can be released to hit a target. Hit targets to add time on the clock to keep playing.</p>
+          <p>Hold the button or Space to aim. Release to shoot along the dotted line. Smaller targets earn more points. Each hit resets the clock to 30 seconds.</p>
+          <button class="primary" id="try">Play</button>
+        </div>
+        <div class="tab-panel" id="tips" role="tabpanel" aria-labelledby="tips-tab" hidden>
+          <p>Tap Reverse or press R to change direction.</p>
+          <p>Targets shrink before disappearing. Aim for a smaller target to earn more points.</p>
+        </div>
+      </div>
+    </section>
+    <section id="more" class="screen" aria-labelledby="moreTitle" hidden>
+      <header class="screen-header">
+        <button class="back-btn" data-back aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+        <h2 id="moreTitle">More</h2>
+      </header>
+      <div class="screen-content">
+        <div class="tabs" role="tablist" aria-label="More sections">
+          <button class="tab" id="settings-tab" role="tab" aria-selected="true" aria-controls="settings">settings</button>
+          <button class="tab" id="about-tab" role="tab" aria-selected="false" aria-controls="about" tabindex="-1">about</button>
+          <button class="tab" id="games-tab" role="tab" aria-selected="false" aria-controls="games" tabindex="-1">games</button>
+        </div>
+        <div class="tab-panel" id="settings" role="tabpanel" aria-labelledby="settings-tab">
+          <h3>Theme</h3>
+          <div class="options" id="theme"><button>Standard</button><button>Neon</button></div>
+          <h3>Difficulty</h3>
+          <div class="options" id="difficulty"><button>Easy</button><button>Medium</button><button>Hard</button></div>
+        </div>
+        <div class="tab-panel" id="about" role="tabpanel" aria-labelledby="about-tab" hidden>
+          <p>created by: <strong>Austin Laugesen</strong></p>
+          <p>email: <a href="mailto:alaug@outlook.com">alaug@outlook.com</a></p>
+          <p>version: 1.2026.12.20</p>
+        </div>
+        <div class="tab-panel" id="games" role="tabpanel" aria-labelledby="games-tab" hidden>
+          <div class="games">
+            <a href="https://squared.alaug.com" target="_blank" rel="noopener"><img src="https://squared.alaug.com/apple-touch-icon.png" alt="">Squared</a>
+            <a href="https://hexa.alaug.com" target="_blank" rel="noopener"><img src="https://hexa.alaug.com/apple-touch-icon.png" alt="">Hexa</a>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
-  <dialog id="stats" aria-labelledby="statsTitle">
-    <h2 id="statsTitle">Stats</h2>
-    <dl>
-      <dt>High score</dt><dd id="best"></dd>
-      <dt>Games played</dt><dd id="played"></dd>
-      <dt>Longest game</dt><dd id="longest"></dd>
-      <dt>Games without power-ups</dt><dd id="plain"></dd>
-      <dt>Days since last game</dt><dd id="days"></dd>
-    </dl>
-    <h3>Games by board size</h3>
-    <dl id="sizes"></dl>
-  </dialog>
-  <dialog id="tutorial" aria-label="Tutorial">
-    <h2>Tutorial</h2>
-    <p>The thickest string from the spiral can be released to hit a target. Hit targets to add time on the clock to keep playing.</p>
-    <p>Hold the button or Space to aim. Release to shoot along the dotted line. Smaller targets earn more points. Each hit resets the clock to 30 seconds.</p>
-    <p>Tap Reverse or press R to change direction.</p>
-    <button class="primary" id="try">Play</button>
-  </dialog>
-  <dialog id="more" aria-label="More">
-    <h2>More</h2>
-    <h3>Theme</h3>
-    <div class="options" id="theme"><button>Standard</button><button>Neon</button></div>
-    <h3>Difficulty</h3>
-    <div class="options" id="difficulty"><button>Easy</button><button>Medium</button><button>Hard</button></div>
-    <h3>Games</h3>
-    <div class="games">
-      <a href="https://squared.alaug.com" target="_blank" rel="noopener"><img src="https://squared.alaug.com/apple-touch-icon.png" alt="">Squared</a>
-      <a href="https://hexa.alaug.com" target="_blank" rel="noopener"><img src="https://hexa.alaug.com/apple-touch-icon.png" alt="">Hexa</a>
-    </div>
-    <button data-open="about">About Cirque</button>
-  </dialog>
-  <dialog id="about" aria-label="About Cirque">
-    <h2>Cirque</h2>
-    <p>created by: Austin Laugesen</p>
-    <p>email: <a href="mailto:alaug@outlook.com">alaug@outlook.com</a></p>
-    <p>version: 1.2026.12.20</p>
-  </dialog>
-  <dialog id="over" aria-label="Game over">
-    <h2>Game over</h2>
-    <strong id="result"></strong>
-    <p id="summary"></p>
-    <button class="primary" id="retry">Play again</button>
-    <button id="back">Home</button>
-  </dialog>
   <aside hidden role="alert">Storage unavailable. Changes will not persist.</aside>
 </body>
 </html>

@@ -56,29 +56,18 @@ function showStats() {
   $('days').textContent = data.last ? Math.max(0, Math.floor((Date.now() - data.last) / 86400000)) : '—';
   $('sizes').replaceChildren();
   for (const [label, games] of Object.entries(data.sizes)) {
-    const name = document.createElement('dt');
-    const count = document.createElement('dd');
+    const item = document.createElement('div');
+    const name = document.createElement('span');
+    const count = document.createElement('strong');
     name.textContent = label;
     count.textContent = games;
-    $('sizes').append(name, count);
+    item.append(count, name);
+    $('sizes').append(item);
   }
-}
-for (const button of document.querySelectorAll('[data-open]')) {
-  button.onclick = () => {
-    if (button.dataset.open === 'stats') showStats();
-    $(button.dataset.open).showModal();
-  };
-}
-for (const dialog of document.querySelectorAll('dialog')) {
-  const close = document.createElement('button');
-  close.className = 'close';
-  close.setAttribute('aria-label', 'Close');
-  close.textContent = '×';
-  close.onclick = () => dialog.close();
-  dialog.append(close);
 }
 
 let game = null;
+let activeScreen = 'home';
 let angle = 0;
 let cx, cy, orbit, hub, scale;
 let previous = performance.now() / 1000;
@@ -86,6 +75,77 @@ const palette = ['#6640ed', '#4b62ff', '#8636ee', '#c331db', '#f03895', '#ff7050
 const neon = ['#22eafa', '#398aff', '#af56ff', '#ff40ea', '#ff3487', '#ff9e4b', '#ff3487', '#af56ff'];
 const clamp = n => Math.max(0, Math.min(1, n));
 const cos = Math.cos, sin = Math.sin;
+
+function screenFromHash() {
+  const hash = location.hash.slice(1);
+  if (hash === 'play' || hash === 'game') return 'game';
+  return ['stats', 'tutorial', 'more'].includes(hash) ? hash : 'home';
+}
+function screenUrl(name) {
+  return location.href.split('#')[0] + (name === 'home' ? '' : `#${name === 'game' ? 'play' : name}`);
+}
+function navigate(name) {
+  if (name === activeScreen) return;
+  history.pushState({ cirque: true, screen: name, from: activeScreen }, '', screenUrl(name));
+  showScreen(name);
+}
+function goHome() {
+  if (history.state?.cirque && history.state.from === 'home') history.back();
+  else {
+    if (activeScreen !== 'home') history.replaceState({ cirque: true, screen: 'home' }, '', screenUrl('home'));
+    showScreen('home');
+  }
+}
+function showScreen(name) {
+  if (activeScreen === 'game' && name !== 'game') {
+    if (game) finish(performance.now() / 1000, false);
+    $('over').hidden = true;
+    $('game-content').hidden = false;
+  }
+  const changed = activeScreen !== name;
+  activeScreen = name;
+  for (const section of document.querySelectorAll('main > section')) {
+    section.hidden = section.id !== name;
+  }
+  if (name === 'stats') showStats();
+  if (name === 'game') {
+    if (!game && $('over').hidden) start();
+    else if (!game && changed) $('retry').focus();
+    else resize();
+  } else if (changed) {
+    if (name === 'home') $('play').focus({ preventScroll: true });
+    else $(name).querySelector('.back-btn').focus({ preventScroll: true });
+  }
+}
+for (const button of document.querySelectorAll('[data-open]')) {
+  button.onclick = () => navigate(button.dataset.open);
+}
+for (const button of document.querySelectorAll('[data-back]')) button.onclick = goHome;
+function selectTab(button) {
+  for (const tab of button.parentElement.querySelectorAll('[role=tab]')) {
+    const selected = tab === button;
+    tab.setAttribute('aria-selected', selected);
+    tab.tabIndex = selected ? 0 : -1;
+    $(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+}
+for (const tab of document.querySelectorAll('[role=tab]')) {
+  tab.onclick = () => selectTab(tab);
+  tab.onkeydown = event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const tabs = [...tab.parentElement.querySelectorAll('[role=tab]')];
+    const index = tabs.indexOf(tab);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
+      (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    selectTab(tabs[next]);
+    tabs[next].focus();
+  };
+}
+window.addEventListener('popstate', () => showScreen(screenFromHash()));
+window.addEventListener('hashchange', () => {
+  if (screenFromHash() !== activeScreen) showScreen(screenFromHash());
+});
 
 function resize() {
   spiral.width = 0;
@@ -117,10 +177,12 @@ function spawn(now) {
   game.targets.push({ slot, born: now, x: cos(a), y: sin(a), color: slot % 8 });
 }
 function start() {
-  $('tutorial').close();
-  $('over').close();
-  $('home').hidden = true;
-  $('game').hidden = false;
+  if (activeScreen !== 'game') {
+    navigate('game');
+    return;
+  }
+  $('over').hidden = true;
+  $('game-content').hidden = false;
   const now = previous = performance.now() / 1000;
   game = {
     ...profiles[data.difficulty], start: now, deadline: now + 30, direction: 1,
@@ -134,6 +196,8 @@ function start() {
   data.last = Date.now();
   save();
   $('score').textContent = '0';
+  $('time').textContent = '30';
+  $('time').classList.remove('urgent');
   advance(now);
 }
 function finish(now, timeout) {
@@ -146,16 +210,18 @@ function finish(now, timeout) {
   $('summary').textContent = `${duration(elapsed)} · Best: ${data.best}`;
   game = null;
   $('fire').classList.remove('charging');
-  $('game').hidden = true;
-  $('home').hidden = false;
-  if (timeout) $('over').showModal();
+  if (timeout) {
+    $('game-content').hidden = true;
+    $('over').hidden = false;
+    $('retry').focus({ preventScroll: true });
+  } else {
+    $('over').hidden = true;
+  }
 }
 $('play').onclick = $('retry').onclick = $('try').onclick = start;
-$('back').onclick = () => $('over').close();
+$('back').onclick = goHome;
 $('exit').onclick = () => {
-  const now = performance.now() / 1000;
-  advance(now);
-  if (game) finish(now, false);
+  goHome();
 };
 
 function radius(t, now) {
@@ -260,6 +326,7 @@ window.addEventListener('blur', () => {
 });
 window.addEventListener('keydown', e => {
   if (!game || !['Space', 'KeyR'].includes(e.code)) return;
+  if (e.code === 'Space' && e.target instanceof Element && e.target.closest('button') && e.target !== fire) return;
   e.preventDefault();
   if (!e.repeat) e.code === 'Space' ? charge('space') : reverse();
 });
@@ -420,4 +487,8 @@ function frame() {
   draw(now);
   requestAnimationFrame(frame);
 }
+if (!history.state?.cirque || history.state.screen !== screenFromHash()) {
+  history.replaceState({ cirque: true, screen: screenFromHash() }, '', location.href);
+}
+showScreen(screenFromHash());
 frame();
