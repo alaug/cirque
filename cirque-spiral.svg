@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 568 568" role="img" aria-labelledby="title">
+  <title id="title">Five sweeping arms form a multicolored Cirque spiral</title>
+  <defs>
+    <linearGradient id="top-left" gradientUnits="userSpaceOnUse" x1="258" y1="49" x2="221" y2="337">
+      <stop offset="0" stop-color="#4c1688"/>
+      <stop offset=".44" stop-color="#ed39a4"/>
+      <stop offset=".76" stop-color="#ff8017"/>
+      <stop offset="1" stop-color="#ffd900"/>
+    </linearGradient>
+    <linearGradient id="top-right" href="#top-left" x1="500" y1="184" x2="232" y2="224"/>
+    <linearGradient id="right" href="#top-left" x1="464" y1="485" x2="329" y2="218"/>
+    <linearGradient id="bottom" href="#top-left" x1="161" y1="492" x2="383" y2="278"/>
+    <linearGradient id="left" href="#top-left" x1="54" y1="235" x2="310" y2="364"/>
+  </defs>
+  <g transform="translate(-5 -14)">
+    <path fill="url(#top-left)" d="M281 36C199 46 132 108 121 190c-13 85 34 159 108 172 12 2 19-12 9-20-54-30-80-86-69-146 12-66 58-117 116-138 14-4 10-24-4-22Z"/>
+    <path fill="url(#top-right)" d="M534 194C498 121 419 82 349 96c-83 15-145 85-131 162 2 14 19 15 23 1 11-59 57-105 116-116 63-12 124 14 160 63 9 11 24 2 17-12Z"/>
+    <path fill="url(#right)" d="M465 516c65-53 86-135 52-209-35-81-131-142-210-92-11 7-5 25 8 22 63-11 116 17 151 68 39 58 32 141-16 196-9 10 3 24 15 15Z"/>
+    <path fill="url(#bottom)" d="M140 525c69 48 158 40 222-15 68-58 97-155 22-224-11-10-26 0-19 13 31 54 24 113-17 163-47 56-129 73-198 44-14-5-21 11-10 19Z"/>
+    <path fill="url(#left)" d="M34 245c-12 79 30 157 105 194 82 40 169 10 194-62 4-12-11-20-19-10-42 44-108 53-164 25-63-31-98-86-95-145 1-15-18-16-21-2Z"/>
+  </g>
+</svg>
