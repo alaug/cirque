@@ -108,6 +108,14 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
 # **8\. Open Items & Design Assets Needed**
 
 - [ ] **Layout Specification:** Receive and link the official game board reference image asset into the project repository.  
-- [ ] **Point-Scaling Matrix:** Define explicit mathematical function mapping circle diameter (\$d \\in \[0, 20\]\$ pixels) to point values.  
-- [ ] **Difficulty Tuning Parameters:** Finalize numerical configuration profiles for Easy, Medium, and Hard tiers (governing base rotation rate, circle spawn frequency, shrink speeds, and target lifespans).
+- [x] **Point-Scaling Matrix:** Targets grow to a maximum **radius** of 20 CSS pixels. Score 10 points at diameters up to 5px, 1 point at 20px and above, and round `10 - 9 * (diameter - 5) / 15` to the nearest integer in between.
+- [ ] **Difficulty Tuning Parameters:** Playtest the initial values below before finalizing.
+
+| Difficulty | Rotation (rad/s) | Spawn interval (s) | Lifetime (s) | Final shrink (s) |
+| :---- | ----: | ----: | ----: | ----: |
+| Easy | 0.66 | 0.84 | 12 | 3 |
+| Medium | 0.95 | 0.78 | 9 | 2 |
+| Hard | 1.33 | 0.69 | 6 | 1.2 |
+
+Open [Cirque](../index.html) directly in a modern browser or serve the repository root as a static site. Hold the release button or Space to aim, then release to fire. Tap Reverse or press R to switch direction. The back arrow ends the game. Statistics group games by the starting target ring radius: Small below 160px, Medium from 160px to below 230px, and Large from 230px.
 

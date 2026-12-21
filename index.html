@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Cirque</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <canvas aria-hidden="true"></canvas>
+  <main>
+    <section id="home">
+      <div id="logo"></div>
+      <h1>Cirque</h1>
+      <button class="primary" id="play">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4Q5 1 8 2.7L21 10.4Q23 12 21 13.6L8 21.3Q5 23 5 20Z"/></svg>Play
+      </button>
+      <nav aria-label="Main menu">
+        <button data-open="stats"><span><svg viewBox="0 0 24 24"><path stroke-width="3.5" d="M5 19v-6m7 6V5m7 14V9"/></svg></span>Stats</button>
+        <button data-open="tutorial"><span><svg viewBox="0 0 24 24"><path d="M3 5Q8 3 12 6Q16 3 21 5V19Q16 17 12 20Q8 17 3 19ZM12 6V20"/></svg></span>Tutorial</button>
+        <button data-open="more"><span><svg viewBox="0 0 24 24"><path stroke-width="3.8" d="M5 12h0m7 0h0m7 0h0"/></svg></span>More</button>
+      </nav>
+    </section>
+    <section id="game" hidden>
+      <header>
+        <button id="exit" aria-label="End game"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div>Time<strong id="time">30</strong></div>
+        <div>Score<strong id="score">0</strong></div>
+      </header>
+      <div id="board"></div>
+      <footer>
+        <button id="reverse"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M21 20v-6h-6M3 10a9.3 9.3 0 0 1 17-3M21 14a9.3 9.3 0 0 1-17 3"/></svg>Reverse</button>
+        <button class="primary" id="fire">Hold &amp; release</button>
+      </footer>
+    </section>
+  </main>
+  <dialog id="stats" aria-labelledby="statsTitle">
+    <h2 id="statsTitle">Stats</h2>
+    <dl>
+      <dt>High score</dt><dd id="best"></dd>
+      <dt>Games played</dt><dd id="played"></dd>
+      <dt>Longest game</dt><dd id="longest"></dd>
+      <dt>Games without power-ups</dt><dd id="plain"></dd>
+      <dt>Days since last game</dt><dd id="days"></dd>
+    </dl>
+    <h3>Games by board size</h3>
+    <dl id="sizes"></dl>
+  </dialog>
+  <dialog id="tutorial" aria-label="Tutorial">
+    <h2>Tutorial</h2>
+    <p>The thickest string from the spiral can be released to hit a target. Hit targets to add time on the clock to keep playing.</p>
+    <p>Hold the button or Space to aim. Release to shoot along the dotted line. Smaller targets earn more points. Each hit resets the clock to 30 seconds.</p>
+    <p>Tap Reverse or press R to change direction.</p>
+    <button class="primary" id="try">Play</button>
+  </dialog>
+  <dialog id="more" aria-label="More">
+    <h2>More</h2>
+    <h3>Theme</h3>
+    <div class="options" id="theme"><button>Standard</button><button>Neon</button></div>
+    <h3>Difficulty</h3>
+    <div class="options" id="difficulty"><button>Easy</button><button>Medium</button><button>Hard</button></div>
+    <h3>Games</h3>
+    <div class="games">
+      <a href="https://squared.alaug.com" target="_blank" rel="noopener"><img src="https://squared.alaug.com/apple-touch-icon.png" alt="">Squared</a>
+      <a href="https://hexa.alaug.com" target="_blank" rel="noopener"><img src="https://hexa.alaug.com/apple-touch-icon.png" alt="">Hexa</a>
+    </div>
+    <button data-open="about">About Cirque</button>
+  </dialog>
+  <dialog id="about" aria-label="About Cirque">
+    <h2>Cirque</h2>
+    <p>created by: Austin Laugesen</p>
+    <p>email: <a href="mailto:alaug@outlook.com">alaug@outlook.com</a></p>
+    <p>version: 1.2026.12.20</p>
+  </dialog>
+  <dialog id="over" aria-label="Game over">
+    <h2>Game over</h2>
+    <strong id="result"></strong>
+    <p id="summary"></p>
+    <button class="primary" id="retry">Play again</button>
+    <button id="back">Home</button>
+  </dialog>
+  <aside hidden role="alert">Storage unavailable. Changes will not persist.</aside>
+</body>
+</html>
