@@ -1,0 +1,113 @@
+# **Cirque — Business Requirements Document (BRD)**
+
+Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Reference Design: [hexa.alaug.com](https://hexa.alaug.com) \| Date: December 20, 2026  
+\|---\|---\|
+
+# **1\. Executive Summary & Product Overview**
+
+* **Product Name:** Cirque  
+* **Platform:** Web-based Single Page Application (SPA) highly optimized for mobile browsers, with responsive support across desktop environments.  
+* **Core Concept:** An arcade-style precision-timing game driven by a central, continuously spinning radial spiral and reactive surrounding target circles.  
+* **Design Reference:** Primary UI architecture, home screen menu structure, and the "About" modal are modeled directly after [hexa.alaug.com](https://hexa.alaug.com).  
+* **Game Board Layout:** In-game visual composition will strictly follow the layout specified in the reference image (pending delivery by product owner).
+
+# **2\. Home Screen Requirements**
+
+| Component | Technical & Functional Specification |
+| :---- | :---- |
+| **Canvas Background** | Pure solid white (`#FFFFFF`) with zero texture or overlay interference. |
+| **Menu Structure** | Modeled directly after [hexa.alaug.com](https://hexa.alaug.com), featuring distinct navigation options for: Play (start game), Stats, Tutorial, and More (Settings, About, Cross-promotion). |
+| **Ambient Spiral Animation** | The central spiral is persistently rendered and rotates smoothly clockwise at base idle velocity. |
+| **String Emission Loop** | At recurring idle intervals, a single string unlatches from the spiral and glides outward across the viewport. |
+| **Replenishment Cycle** | Concurrently with string emission, an identical string smoothly animates back into the spiral hub, maintaining visual symmetry. |
+
+# **3\. Core Gameplay Requirements**
+
+## **3.1 Board Layout & Central Radial Pattern**
+
+* **Layout Integrity:** Visual alignment, boundary constraints, and HUD positioning adhere to the game board reference specification.  
+* **Rotational Dynamics:** The primary central spiral operates at a default, slow clockwise rotational velocity during active play.
+
+## **3.2 Target Circles Lifecycle**
+
+* **Spawning Bounds:** Circles spawn circumferentially around the central spiral pattern.  
+* **Scale-In Animation:** Target circles dynamically scale from an initial radius of 0px up to a maximum radius of 20px.  
+* **Overlay Graphics:** Each circle spins into view while rendering an intrinsic radial pattern directly on top of its body.  
+* **Concurrency Cap:** A strict maximum of 15 target circles may be visible or animating on screen simultaneously.  
+* **Despawn Mechanism:** If unhit within their active window, circles animate outward by scaling down to 0px before unmounting from memory.
+
+## **3.3 Release Mechanic (String-to-Ball Transition)**
+
+* **Hold Phase (Charge):** When the player presses and holds the primary release button, one dedicated string in the central spiral animates to a solid purple hue (`#800080` / `#9333EA`).  
+* **Release Phase (Morph):** Upon button release, the highlighted string contracts from its interior root outward toward its perimeter tip, consolidating into a compact spherical projectile.  
+* **Inertial Trajectory:** The newly formed ball launches along a linear vector defined by the tangential rotational velocity and directional angle of the spiral at the exact millisecond of release.  
+* **Hub Regeneration:** Immediately following launch, a replacement string interpolates back into the empty spiral slot.
+
+## **3.4 Collision & Scoring System**
+
+* **Hit Registration:** Occurs the instant the projectile's bounding box intersects with an active target circle boundary.  
+* **Visual Effects:**  
+  * The projectile and the target circle outline immediately fade to 0% opacity.  
+  * Internal radial lines on the targeted circle decouple and burst outward from its center point, fading smoothly.  
+* **Scoring Logic:** Point distribution follows an inverse scale proportional to circle size at the time of impact:  
+  * Smaller circle diameter \= Higher score payout (maximum reward at \~0–5px).  
+  * Larger circle diameter \= Lower score payout (baseline reward at \~16–20px).
+
+## **3.5 Game Timer**
+
+* **Active Clock:** The game runs on a continuous countdown clock.  
+* **Timer Reset:** Successful collision with any active target circle immediately replenishes and resets the game clock to a full 30 seconds.
+
+## **3.6 In-Game Power-Ups**
+
+* **Reverse Power-Up:** Accessible on-screen interactive control that, when tapped, instantaneously reverses the central spiral's rotational direction (toggling between clockwise and counter-clockwise) while preserving current rotational speed.
+
+# **4\. Player Statistics (Stats) Requirements**
+
+All player telemetry must be stored client-side via Web Storage (`localStorage` / `IndexedDB`) and surfaced through a dedicated Stats screen displaying:
+
+| Metric Identifier | Description | Data Format |
+| :---- | :---- | :---- |
+| **High Score** | Lifetime peak score achieved in a single session | Integer |
+| **Games Played** | Cumulative total of started game sessions | Integer |
+| **Longest Game** | Peak single-session duration survived | Duration (MM:SS) |
+| **Games Without Power-Ups** | Total finished sessions completed without activating Reverse | Integer |
+| **Games by Board Size** | Distribution of games categorized by board scale | Key-Value Map |
+| **Days Since Last Game** | Real-time delta between current date and prior game timestamp | Integer (Days) |
+
+# **5\. Tutorial Requirements**
+
+A lightweight, non-intrusive onboarding module presenting concise instruction:
+
+* *"The thickest string from the spiral can be released to hit a target. Hit targets to add time on the clock to keep playing."*
+
+# **6\. "More" Menu Requirements**
+
+## **6.1 Settings**
+
+* **Theme Selector:** Two-state toggle between:  
+  * **Standard Theme:** Clean, high-contrast flat aesthetic against a pure white base.  
+  * **Neon Theme:** High-saturation, luminescent visual accents with dark canvas contrast.  
+* **Difficulty Modes:** Configurable selector supporting Easy, Medium, and Hard balancing profiles.
+
+## **6.2 About**
+
+* Architectural layout, typography, and content attribution strictly structured after the information modal at [hexa.alaug.com](https://hexa.alaug.com).
+
+## **6.3 Cross-Promotion ("Games")**
+
+* **Squared:** Direct application tile featuring official icon, hyperlinked to [squared.alaug.com](https://squared.alaug.com).  
+* **Hexa:** Direct application tile featuring official icon, hyperlinked to [hexa.alaug.com](https://hexa.alaug.com).
+
+# **7\. Non-Functional & Technical Requirements**
+
+* **Performance & Rendering:** Single Page Application (SPA) architecture rendering all dynamic elements via HTML5 Canvas, WebGL, or Hardware-Accelerated SVG/CSS to enforce consistent 60 frames per second (fps).  
+* **Viewport Adaptability:** Mobile-first touch optimization supporting dynamic aspect ratios, prevent-zoom gesture locks, and touch-drag cancellations, while preserving input fidelity on desktop pointer devices.  
+* **State Persistence:** Local client storage engine handles instantaneous retrieval and mutations for Stats tracking, Theme profile, and Difficulty selection without network dependencies.
+
+# **8\. Open Items & Design Assets Needed**
+
+- [ ] **Layout Specification:** Receive and link the official game board reference image asset into the project repository.  
+- [ ] **Point-Scaling Matrix:** Define explicit mathematical function mapping circle diameter (\$d \\in \[0, 20\]\$ pixels) to point values.  
+- [ ] **Difficulty Tuning Parameters:** Finalize numerical configuration profiles for Easy, Medium, and Hard tiers (governing base rotation rate, circle spawn frequency, shrink speeds, and target lifespans).
+
