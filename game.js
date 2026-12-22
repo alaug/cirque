@@ -211,8 +211,10 @@ function start() {
   game = {
     ...profiles[data.difficulty], start: now, deadline: now + 30, direction: 1,
     usedPowerUp: false, score: 0, targets: [], shots: [], bursts: [], offset: Math.random() * tau,
-    ready: now, input: null, release: null, armIndex: 1, next: now + entranceDuration, initialSpawns: 6
+    ready: now, input: null, release: null, armIndex: 1, exploding: false,
+    next: now + entranceDuration, initialSpawns: 6
   };
+  for (const id of ['fire', 'explode']) $(id).classList.remove('charging');
   resize();
   data.played++;
   data.sizes[orbit < 160 ? 'Small' : orbit < 230 ? 'Medium' : 'Large']++;
@@ -232,7 +234,7 @@ function finish(now, timeout) {
   $('result').textContent = `${game.score} ${game.score === 1 ? 'point' : 'points'}`;
   $('summary').textContent = `${duration(elapsed)} · Best: ${data.best}`;
   game = null;
-  $('fire').classList.remove('charging');
+  for (const id of ['fire', 'explode']) $(id).classList.remove('charging');
   if (timeout) {
     $('game-content').hidden = true;
     $('over').hidden = false;
@@ -324,18 +326,19 @@ $('add-time').onclick = () => {
   game.usedPowerUp = true;
   advance(now);
 };
-function charge(input) {
+function charge(input, exploding = false) {
   const now = performance.now() / 1000;
   advance(now);
   if (!game || game.input !== null || now < game.ready) return;
-  if (game.release) {
+  if (game.release && !game.exploding) {
     game.armIndex = (game.armIndex + 1) % spiralArms.length;
-    spiral.width = 0;
   }
+  game.exploding = exploding;
+  spiral.width = 0;
   game.input = input;
   game.held = now;
   game.release = null;
-  $('fire').classList.add('charging');
+  $(exploding ? 'explode' : 'fire').classList.add('charging');
 }
 function release(input, cancel = false) {
   if (!game || input !== game.input) return;
@@ -344,39 +347,50 @@ function release(input, cancel = false) {
   if (!game) return;
   const progress = clamp((now - game.held) / chargeDuration);
   game.input = null;
-  $('fire').classList.remove('charging');
-  if (cancel) return;
+  $(game.exploding ? 'explode' : 'fire').classList.remove('charging');
+  if (cancel) {
+    game.exploding = false;
+    spiral.width = 0;
+    return;
+  }
   const fillEnd = now + (1 - progress) * .12;
   const launch = fillEnd + releaseDuration;
-  const geometry = releaseGeometry();
   game.release = { start: now, progress, fillEnd, launch, regrow: launch + regrowDuration };
-  game.shots.push({
-    armIndex: game.armIndex,
-    angle: angle + geometry.angle, rotation: angle, radius: geometry.radius, size: geometry.size,
-    tip: geometry.tip, speed: game.direction * (2 + game.speed), launch
-  });
+  for (const armIndex of game.exploding ? spiralArms.keys() : [game.armIndex]) {
+    const geometry = releaseGeometry(armIndex);
+    game.shots.push({
+      armIndex,
+      angle: angle + geometry.angle, rotation: angle, radius: geometry.radius, size: geometry.size,
+      tip: geometry.tip, speed: game.direction * (2 + game.speed), launch
+    });
+  }
+  if (game.exploding) game.usedPowerUp = true;
   game.ready = launch + regrowDuration;
 }
 const fire = $('fire');
-fire.onpointerdown = e => {
-  if (e.button !== 0) return;
-  fire.setPointerCapture(e.pointerId);
-  charge(e.pointerId);
-};
-fire.onpointerup = e => release(e.pointerId);
-fire.onpointercancel = fire.onlostpointercapture = e => release(e.pointerId, true);
-fire.oncontextmenu = e => e.preventDefault();
+for (const button of [fire, $('explode')]) {
+  button.onpointerdown = e => {
+    if (e.button !== 0) return;
+    button.setPointerCapture(e.pointerId);
+    charge(e.pointerId, button.id === 'explode');
+  };
+  button.onpointerup = e => release(e.pointerId);
+  button.onpointercancel = button.onlostpointercapture = e => release(e.pointerId, true);
+  button.oncontextmenu = e => e.preventDefault();
+}
 window.addEventListener('blur', () => {
   if (game && game.input !== null) release(game.input, true);
 });
 window.addEventListener('keydown', e => {
-  if (!game || !['Space', 'KeyR'].includes(e.code)) return;
-  if (e.code === 'Space' && e.target instanceof Element && e.target.closest('button') && e.target !== fire) return;
+  if (!game) return;
+  const explodeKey = e.target === $('explode') && ['Space', 'Enter'].includes(e.code);
+  if (!explodeKey && !['Space', 'KeyR'].includes(e.code)) return;
+  if (e.code === 'Space' && e.target instanceof Element && e.target.closest('button') && e.target !== fire && !explodeKey) return;
   e.preventDefault();
-  if (!e.repeat) e.code === 'Space' ? charge('space') : reverse();
+  if (!e.repeat) e.code === 'KeyR' ? reverse() : charge(e.code, explodeKey);
 });
 window.addEventListener('keyup', e => {
-  if (e.code === 'Space') release('space');
+  if (['Space', 'Enter'].includes(e.code)) release(e.code);
 });
 
 function circle(x, y, r, color, width = 0) {
@@ -485,24 +499,24 @@ function paintArm(pen, arm, paint, ribbon) {
   pen.stroke(arm.path);
   pen.restore();
 }
-function drawSelectedArm(now, purple) {
-  const arm = spiralArms[game.armIndex], gradient = armGradient(ctx, arm);
+function drawChargingArm(armIndex, now, purple) {
+  const arm = spiralArms[armIndex], gradient = armGradient(ctx, arm);
   const r = game.release;
   if (game.input !== null) {
     paintArm(ctx, arm, gradient);
     const progress = clamp((now - game.held) / chargeDuration);
-    if (progress) paintArm(ctx, arm, purple, releaseRibbon(1 - progress, 1));
+    if (progress) paintArm(ctx, arm, purple, releaseRibbon(1 - progress, 1, armIndex));
   } else if (r && now < r.fillEnd) {
     paintArm(ctx, arm, gradient);
     const progress = r.progress + (1 - r.progress) * clamp((now - r.start) / (r.fillEnd - r.start));
-    if (progress) paintArm(ctx, arm, purple, releaseRibbon(1 - progress, 1));
+    if (progress) paintArm(ctx, arm, purple, releaseRibbon(1 - progress, 1, armIndex));
   } else if (r && now < r.launch) {
     const progress = clamp((now - r.fillEnd) / releaseDuration);
-    const from = releaseGeometry().tip * (1 - (1 - progress) ** 2);
-    paintArm(ctx, arm, purple, releaseRibbon(from, 1));
+    const from = releaseGeometry(armIndex).tip * (1 - (1 - progress) ** 2);
+    paintArm(ctx, arm, purple, releaseRibbon(from, 1, armIndex));
   } else if (r && now < r.regrow) {
     const progress = clamp((now - r.launch) / regrowDuration);
-    if (progress) paintArm(ctx, arm, gradient, releaseRibbon(0, progress));
+    if (progress) paintArm(ctx, arm, gradient, releaseRibbon(0, progress, armIndex));
   } else {
     paintArm(ctx, arm, gradient);
   }
@@ -519,7 +533,7 @@ function drawSpiral(entrance, now, purple) {
     pen.lineWidth = 4.05;
     pen.lineJoin = 'round';
     for (const [index, arm] of spiralArms.entries()) {
-      if (index !== game.armIndex) paintArm(pen, arm, armGradient(pen, arm));
+      if (!game.exploding && index !== game.armIndex) paintArm(pen, arm, armGradient(pen, arm));
     }
   }
   ctx.save();
@@ -531,7 +545,9 @@ function drawSpiral(entrance, now, purple) {
   ctx.translate(-5, -14);
   ctx.lineWidth = 4.05;
   ctx.lineJoin = 'round';
-  drawSelectedArm(now, purple);
+  for (const armIndex of game.exploding ? spiralArms.keys() : [game.armIndex]) {
+    drawChargingArm(armIndex, now, purple);
+  }
   ctx.restore();
 }
 function drawProjectile(shot, now, purple) {
@@ -612,17 +628,19 @@ function draw(now) {
   }
   drawSpiral(entrance, now, spiralStops[0][1]);
   if (game.input !== null) {
-    const geometry = releaseGeometry();
-    ctx.save();
-    ctx.rotate(angle + geometry.angle);
-    ctx.setLineDash([2, 7]);
-    ctx.beginPath();
-    ctx.moveTo(geometry.radius, 0);
-    ctx.lineTo(geometry.radius, game.direction * Math.sqrt(orbit ** 2 - geometry.radius ** 2));
-    ctx.strokeStyle = purple;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.restore();
+    for (const armIndex of game.exploding ? spiralArms.keys() : [game.armIndex]) {
+      const geometry = releaseGeometry(armIndex);
+      ctx.save();
+      ctx.rotate(angle + geometry.angle);
+      ctx.setLineDash([2, 7]);
+      ctx.beginPath();
+      ctx.moveTo(geometry.radius, 0);
+      ctx.lineTo(geometry.radius, game.direction * Math.sqrt(orbit ** 2 - geometry.radius ** 2));
+      ctx.strokeStyle = purple;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
   }
   for (const t of game.targets) {
     rosette(t.x * orbit, t.y * orbit, radius(t, now), (now - t.born) * 1.8, colors[t.color]);

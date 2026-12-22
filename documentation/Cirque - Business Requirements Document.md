@@ -27,7 +27,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 ## **3.1 Board Layout & Central Radial Pattern**
 
 * **Layout Integrity:** Visual alignment, boundary constraints, and HUD positioning adhere to the game board reference specification.  
-* **HUD & Controls:** Time is at the upper left and Score at the upper right of the play field. The bottom row has three equal, independently separated sections: +Time, Fire, and Explode. Fire retains hold-to-charge and release-to-fire behavior; Explode is disabled until implemented.
+* **HUD & Controls:** Time is at the upper left and Score at the upper right of the play field. The bottom row has three equal, independently separated sections: +Time, Fire, and Explode. Fire charges and fires one arm; Explode charges and fires all five. Both use hold-to-charge and release-to-fire behavior.
 * **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg`. On each game start it grows from zero to full size with one clockwise entrance turn, matching the home icon's 0.8-second duration and easing, on top of its normal gameplay rotation. With reduced motion enabled it appears at full size immediately without the entrance turn. All five arms take turns aiming and firing in sequence, wrapping back to the first after the fifth.
 * **Outer Guide:** The dashed outer circle remains fixed at full size throughout the game, including during the centerpiece entrance.
 * **Rotational Dynamics:** The primary central spiral operates at a default, slow clockwise rotational velocity during active play.
@@ -66,6 +66,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 ## **3.6 In-Game Power-Ups**
 
 * **+Time Power-Up:** Each activation adds 10 seconds to the current clock, with no usage limit.
+* **Explode Power-Up:** Hold Explode to charge all five arms together from their outer tips inward in the darkest purple. Releasing fires all five tips simultaneously along their own tangential trajectories, using the existing release and regeneration animations. A quick tap finishes the charge before launching. Fire and Explode share the same cooldown and cannot charge concurrently. Canceled input does not fire or count as a power-up use. After Explode, single-arm firing resumes at the arm that was next in sequence. Focused Explode also supports holding and releasing Space or Enter.
 * **Reverse Power-Up:** Press R to instantaneously reverse the central spiral's rotational direction (toggling between clockwise and counter-clockwise) while preserving current rotational speed.
 
 # **4\. Player Statistics (Stats) Requirements**
@@ -77,7 +78,7 @@ All player telemetry must be stored client-side via Web Storage (`localStorage` 
 | **High Score** | Lifetime peak score achieved in a single session | Integer |
 | **Games Played** | Cumulative total of started game sessions | Integer |
 | **Longest Game** | Peak single-session duration survived | Duration (MM:SS) |
-| **Games Without Power-Ups** | Total finished sessions completed without activating +Time or Reverse | Integer |
+| **Games Without Power-Ups** | Total finished sessions completed without activating +Time, Explode, or Reverse | Integer |
 | **Games by Board Size** | Distribution of games categorized by board scale | Key-Value Map |
 | **Days Since Last Game** | Real-time delta between current date and prior game timestamp | Integer (Days) |
 
@@ -123,5 +124,5 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
 | Medium | 0.95 | 0.78 | 9 | 2 |
 | Hard | 1.33 | 0.69 | 6 | 1.2 |
 
-Open [Cirque](../index.html) directly in a modern browser or serve the repository root as a static site. Hold Fire or Space to aim, then release to fire. Tap +Time to add 10 seconds; Explode is an inactive placeholder. Press R to switch direction. The back arrow ends the game. Statistics group games by the starting target ring radius: Small below 160px, Medium from 160px to below 230px, and Large from 230px.
+Open [Cirque](../index.html) directly in a modern browser or serve the repository root as a static site. Hold Fire or Space to aim, then release to fire. Hold Explode and release to fire all five arms together. Tap +Time to add 10 seconds. Press R to switch direction. The back arrow ends the game. Statistics group games by the starting target ring radius: Small below 160px, Medium from 160px to below 230px, and Large from 230px.
 

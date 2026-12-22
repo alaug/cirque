@@ -82,9 +82,8 @@ strong { display: block; font-size: 34px; line-height: 1.2; font-weight: 700; co
 footer { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); width: 100%; align-items: center; text-align: center; padding-top: 8px; border-top: 1px solid var(--line); }
 footer button { min-width: 0; padding: 0 4px; color: var(--ink); font-size: 18px; }
 footer button + button { border-left: 1px solid var(--line); }
-footer button:disabled { color: var(--muted); opacity: .5; cursor: default; transform: none; filter: none; }
-#fire { touch-action: none; -webkit-touch-callout: none; }
-#fire.charging { color: white; background: #9333ea; box-shadow: 0 0 24px #9333ea80; }
+#fire, #explode { touch-action: none; -webkit-touch-callout: none; }
+#fire.charging, #explode.charging { color: white; background: #9333ea; box-shadow: 0 0 24px #9333ea80; }
 .game-over { text-align: center; padding-top: 60px; }
 .game-over h3 { font-size: 29px; margin: 0 0 20px; }
 .game-over .primary { margin: 24px auto 8px; }
