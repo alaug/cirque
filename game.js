@@ -84,6 +84,20 @@ const regrowDuration = .22;
 const tipLength = 15;
 const powerUpLimit = 5;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const homeClearance = height => height < 360 ? 6 : 8;
+const homeMinimumSize = 20;
+const homeSlots = [
+  { side: 'left', y: .22, arms: [3, 2], size: 20 },
+  { side: 'left', y: .78, arms: [2, 3], size: 32 },
+  { side: 'right', y: .28, arms: [0, 1], size: 24 },
+  { side: 'right', y: .82, arms: [1, 0], size: 45 },
+  { side: 'center', y: .88, arms: [1, 2], size: 28 }
+];
+const homeSpirals = homeSlots.map((slot, index) => ({
+  ...slot, index, cycle: 0, next: 0, armIndex: slot.arms[0], input: null, held: 0,
+  release: null, exploding: false, shots: []
+}));
+let homeLayout = null, homeProtected = [], homeStarted = null;
 
 function spiralScale(now) {
   if (reducedMotion.matches) return 1;
@@ -128,6 +142,10 @@ function showScreen(name) {
   }
   const changed = activeScreen !== name;
   activeScreen = name;
+  if (name === 'home') {
+    homeLayout = null;
+    homeStarted = null;
+  }
   for (const section of document.querySelectorAll('main > section')) {
     section.hidden = section.id !== name;
   }
@@ -173,6 +191,7 @@ window.addEventListener('hashchange', () => {
 
 function resize() {
   spiral.width = 0;
+  homeLayout = null;
   const dpr = devicePixelRatio || 1;
   canvas.width = Math.round(canvas.clientWidth * dpr);
   canvas.height = Math.round(canvas.clientHeight * dpr);
@@ -467,13 +486,12 @@ const releaseTracks = releaseCurves.map(curves => {
   return track;
 });
 
-function releaseGeometry(armIndex = game.armIndex) {
-  const size = hub * 2.18;
+function releaseGeometry(armIndex = game.armIndex, size = hub * 2.18, tipPixels = tipLength) {
   const tip = releaseTracks[armIndex].at(-1);
   const dx = tip.x - 289, dy = tip.y - 298;
   return {
     size, angle: Math.atan2(dy, dx), radius: Math.hypot(dx, dy) * size / 568,
-    tip: Math.max(0, 1 - tipLength / (tip.length * size / 568))
+    tip: Math.max(0, 1 - tipPixels / (tip.length * size / 568))
   };
 }
 function releasePoint(fraction, armIndex) {
@@ -515,12 +533,12 @@ function paintArm(pen, arm, paint, ribbon) {
   pen.stroke(arm.path);
   pen.restore();
 }
-function drawChargingArm(armIndex, now, purple) {
+function drawChargingArm(armIndex, now, purple, state = game, size = hub * 2.18, tipPixels = tipLength) {
   const arm = spiralArms[armIndex], gradient = armGradient(ctx, arm);
-  const r = game.release;
-  if (game.input !== null) {
+  const r = state.release;
+  if (state.input !== null) {
     paintArm(ctx, arm, gradient);
-    const progress = clamp((now - game.held) / chargeDuration);
+    const progress = clamp((now - state.held) / chargeDuration);
     if (progress) paintArm(ctx, arm, purple, releaseRibbon(1 - progress, 1, armIndex));
   } else if (r && now < r.fillEnd) {
     paintArm(ctx, arm, gradient);
@@ -528,7 +546,7 @@ function drawChargingArm(armIndex, now, purple) {
     if (progress) paintArm(ctx, arm, purple, releaseRibbon(1 - progress, 1, armIndex));
   } else if (r && now < r.launch) {
     const progress = clamp((now - r.fillEnd) / releaseDuration);
-    const from = releaseGeometry(armIndex).tip * (1 - (1 - progress) ** 2);
+    const from = releaseGeometry(armIndex, size, tipPixels).tip * (1 - (1 - progress) ** 2);
     paintArm(ctx, arm, purple, releaseRibbon(from, 1, armIndex));
   } else if (r && now < r.regrow) {
     const progress = clamp((now - r.launch) / regrowDuration);
@@ -569,8 +587,11 @@ function drawSpiral(entrance, now, purple) {
 function drawProjectile(shot, now, purple) {
   if (now < shot.launch) return;
   const p = position(shot, now);
+  paintProjectile(shot, p.x, p.y, purple);
+}
+function paintProjectile(shot, x, y, purple) {
   ctx.save();
-  ctx.translate(p.x, p.y);
+  ctx.translate(x, y);
   ctx.rotate(shot.rotation);
   ctx.scale(shot.size / 568, shot.size / 568);
   const tip = releaseTracks[shot.armIndex].at(-1);
@@ -578,6 +599,160 @@ function drawProjectile(shot, now, purple) {
   ctx.lineWidth = 4.05;
   ctx.lineJoin = 'round';
   paintArm(ctx, spiralArms[shot.armIndex], purple, releaseRibbon(shot.tip, 1, shot.armIndex));
+  ctx.restore();
+}
+
+function homeRect(element) {
+  const rect = element.getBoundingClientRect();
+  return {
+    left: rect.left ?? rect.x, top: rect.top ?? rect.y,
+    right: rect.right ?? rect.x + rect.width, bottom: rect.bottom ?? rect.y + rect.height
+  };
+}
+function layoutHomeSpirals(width, height, protectedRects) {
+  const rects = protectedRects.filter(rect => rect.right > rect.left && rect.bottom > rect.top);
+  const left = rects.length ? Math.min(...rects.map(rect => rect.left)) : width / 2;
+  const right = rects.length ? Math.max(...rects.map(rect => rect.right)) : width / 2;
+  const near = Math.max(8, Math.min(width * .13, 110, left / 2, (width - right) / 2));
+  const far = Math.min(width * .22, 150);
+  const margin = homeClearance(height), gap = margin;
+  const placed = [];
+  function available(x, y, desired) {
+    let size = Math.min(desired, 2 * (x - margin), 2 * (width - x - margin),
+      2 * (y - margin), 2 * (height - y - margin));
+    for (const rect of rects) {
+      const distance = Math.max(0, rect.left - x, x - rect.right, rect.top - y, y - rect.bottom);
+      size = Math.min(size, 2 * (distance - gap));
+    }
+    for (const other of placed) {
+      const distance = Math.max(Math.abs(x - other.x), Math.abs(y - other.y));
+      size = Math.min(size, 2 * (distance - gap - other.size / 2));
+    }
+    return size;
+  }
+  for (const slot of homeSlots) {
+    const desired = Math.min(slot.size, width * .23, height * .22);
+    const xs = slot.side === 'center' ? [width / 2] :
+      slot.side === 'left' ? [near, far] : [width - near, width - far];
+    const ys = slot.side === 'center' ? [height * slot.y, height * .1, height * .8, height * .2] :
+      [height * slot.y, height * (slot.y < .5 ? .1 : .9), height * (slot.y < .5 ? .34 : .68)];
+    const candidates = [];
+    for (const x of xs) for (const y of ys) candidates.push({ x, y });
+    for (const y of [.1, .25, .4, .55, .7, .85, .95]) {
+      if (slot.side !== 'center') candidates.push({ x: xs[0], y: height * y });
+      else candidates.push({ x: width / 2, y: height * y });
+    }
+    let best = { x: xs[0], y: ys[0], size: 0 };
+    for (const candidate of candidates) {
+      const size = available(candidate.x, candidate.y, desired);
+      if (size > best.size) best = { ...candidate, size };
+    }
+    if (slot.side === 'center' && best.size < homeMinimumSize) {
+      for (const x of [width * .15, width * .85]) {
+        for (const y of [.1, .2, .8, .9, .95]) {
+          const size = available(x, height * y, desired);
+          if (size > best.size) best = { x, y: height * y, size };
+        }
+      }
+    }
+    placed.push(best);
+  }
+  return placed;
+}
+function updateHomeSpirals(now) {
+  if (homeStarted === null) {
+    homeStarted = now;
+    for (const state of homeSpirals) {
+      state.next = now + 1.2 + state.index * .65;
+      state.cycle = 0;
+      state.armIndex = state.arms[0];
+      state.input = state.release = null;
+      state.exploding = false;
+      state.shots = [];
+    }
+  }
+  for (const state of homeSpirals) {
+    if (reducedMotion.matches) {
+      state.input = state.release = null;
+      state.exploding = false;
+      state.shots = [];
+      state.next = now + 1.2 + state.index * .65;
+      continue;
+    }
+    if (now >= state.next) {
+      state.exploding = (state.index + state.cycle) % 2 === 1;
+      state.armIndex = state.arms[state.cycle % state.arms.length];
+      state.input = 'ambient';
+      state.held = now;
+      state.release = null;
+      state.next = now + 5 + (state.index % 3) * .6;
+    }
+    if (state.input !== null && now >= state.held + chargeDuration + .18) {
+      const start = state.held + chargeDuration + .18;
+      const launch = start + releaseDuration;
+      state.input = null;
+      state.release = { start, progress: 1, fillEnd: start, launch, regrow: launch + regrowDuration };
+      const size = homeLayout?.[state.index].size || 0;
+      const tipPixels = Math.min(15, size * .065);
+      const arms = state.exploding ? spiralArms.keys() : [state.armIndex];
+      state.shots = Array.from(arms, armIndex => {
+        const geometry = releaseGeometry(armIndex, size, tipPixels);
+        return { armIndex, angle: geometry.angle, rotation: 0, radius: geometry.radius, size,
+          tip: geometry.tip, launch };
+      });
+      state.cycle++;
+    }
+    state.shots = state.shots.filter(shot => now < shot.launch + .75);
+  }
+}
+function drawHomeSpirals(now) {
+  if (!homeLayout) {
+    homeProtected = [homeRect($('home').querySelector('.brand')), homeRect($('home').querySelector('nav'))];
+    homeLayout = layoutHomeSpirals(canvas.clientWidth, canvas.clientHeight, homeProtected);
+  }
+  updateHomeSpirals(now);
+  const purple = spiralStops[0][1];
+  ctx.save();
+  ctx.globalAlpha = .5;
+  ctx.beginPath();
+  ctx.rect(0, 0, canvas.clientWidth, canvas.clientHeight);
+  const gap = homeClearance(canvas.clientHeight);
+  for (const rect of homeProtected) {
+    if (rect.right > rect.left && rect.bottom > rect.top) {
+      ctx.rect(rect.left - gap, rect.top - gap, rect.right - rect.left + gap * 2, rect.bottom - rect.top + gap * 2);
+    }
+  }
+  ctx.clip('evenodd');
+  for (const [index, position] of homeLayout.entries()) {
+    if (!position.size) continue;
+    const state = homeSpirals[index], size = position.size;
+    const active = state.input !== null || (state.release && now < state.release.regrow);
+    ctx.save();
+    ctx.translate(position.x, position.y);
+    ctx.translate(-size / 2, -size / 2);
+    ctx.scale(size / 568, size / 568);
+    ctx.translate(-5, -14);
+    ctx.lineWidth = 4.05;
+    ctx.lineJoin = 'round';
+    for (const [armIndex, arm] of spiralArms.entries()) {
+      if (active && (state.exploding || armIndex === state.armIndex)) {
+        drawChargingArm(armIndex, now, purple, state, size, Math.min(15, size * .065));
+      } else {
+        paintArm(ctx, arm, armGradient(ctx, arm));
+      }
+    }
+    ctx.restore();
+    for (const shot of state.shots) {
+      if (now < shot.launch) continue;
+      const travel = (now - shot.launch) * size * 1.2;
+      const x = position.x + shot.radius * cos(shot.angle) - travel * sin(shot.angle);
+      const y = position.y + shot.radius * sin(shot.angle) + travel * cos(shot.angle);
+      ctx.save();
+      ctx.globalAlpha = .5 * (1 - (now - shot.launch) / .75);
+      paintProjectile(shot, x, y, purple);
+      ctx.restore();
+    }
+  }
   ctx.restore();
 }
 const sprites = new Map();
@@ -631,7 +806,10 @@ function draw(now) {
   const colors = dark ? neon : palette;
   const purple = dark ? '#d982ff' : '#9333ea';
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (!game) return;
+  if (!game) {
+    if (activeScreen === 'home') drawHomeSpirals(now);
+    return;
+  }
   ctx.save();
   ctx.translate(cx, cy);
   const entrance = spiralScale(now);

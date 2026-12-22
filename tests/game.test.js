@@ -24,10 +24,17 @@ function setup(saved = null) {
     button.textContent = name;
     return button;
   });
+  element('home').querySelector = selector => element(selector === '.brand' ? 'home-brand' : 'home-nav');
+  element('home-brand').getBoundingClientRect = () => ({ x: 100, y: 60, width: 200, height: 60 });
+  element('home-nav').getBoundingClientRect = () => ({ x: 75, y: 160, width: 250, height: 180 });
   const lines = [];
+  const clips = [], alphas = [];
   const pen = {
     setTransform() {}, clearRect() {}, save() {}, translate() {}, setLineDash() {},
-    beginPath() {}, arc() {}, stroke() {}, restore() {}, rotate() {},
+    beginPath() {}, arc() {}, stroke() {}, restore() {}, rotate() {}, scale() {}, rect() {}, fill() {},
+    clip(rule) { clips.push(rule); },
+    createLinearGradient() { return { addColorStop() {} }; },
+    set globalAlpha(value) { alphas.push(value); },
     moveTo(x, y) { lines.push({ x, y }); },
     lineTo(x, y) { lines.push({ x, y }); }
   };
@@ -41,14 +48,15 @@ function setup(saved = null) {
     getItem() { return this.value; },
     setItem(key, value) { this.value = value; }
   };
+  const motion = { matches: false };
   const context = vm.createContext({
     document: {
       getElementById: element, querySelector: () => canvas, querySelectorAll: () => [],
       createElement: () => ({}), documentElement: { classList: { toggle() {} } }
     },
     window: { addEventListener() {} }, getComputedStyle: () => ({ fontFamily: 'sans-serif' }),
-    localStorage: storage, DOMException, Path2D: class {},
-    ResizeObserver: class { observe() {} }, matchMedia: () => ({ matches: false }),
+    localStorage: storage, DOMException, Path2D: class { moveTo() {} lineTo() {} closePath() {} },
+    ResizeObserver: class { observe() {} }, matchMedia: () => motion,
     performance: { now: () => clock.now }, requestAnimationFrame() {}, devicePixelRatio: 1,
     history: { state: null, replaceState(state) { this.state = state; } },
     location: { hash: '#play', href: 'http://localhost/#play' }
@@ -56,12 +64,23 @@ function setup(saved = null) {
   vm.runInContext(source, context);
   const game = vm.runInContext('game', context);
   const orbit = vm.runInContext('orbit', context);
-  game.next = Infinity;
+  if (game) game.next = Infinity;
   return {
-    game, clock, element, lines, orbit, storage,
+    game, clock, element, lines, orbit, storage, motion, clips, alphas,
     advance: now => vm.runInContext(`advance(${now})`, context),
     spawn: now => vm.runInContext(`spawn(${now})`, context),
     draw: now => vm.runInContext(`draw(${now})`, context),
+    drawHome: now => vm.runInContext(`drawHomeSpirals(${now})`, context),
+    updateHome: now => vm.runInContext(`updateHomeSpirals(${now})`, context),
+    homeSpirals: () => Array.from(vm.runInContext('homeSpirals', context)),
+    setHomeLayout(width, height, rects) {
+      context.testRects = rects;
+      vm.runInContext(`homeLayout = layoutHomeSpirals(${width}, ${height}, testRects)`, context);
+    },
+    layoutHome(width, height, rects) {
+      context.testRects = rects;
+      return Array.from(vm.runInContext(`layoutHomeSpirals(${width}, ${height}, testRects)`, context));
+    },
     start: () => vm.runInContext('start(); game', context),
     currentGame: () => vm.runInContext('game', context),
     charge: (input, exploding = false) => vm.runInContext(`charge('${input}', ${exploding})`, context),
@@ -273,3 +292,94 @@ for (const [difficulty, fraction] of [['Easy', 1], ['Medium', .5], ['Hard', 0]])
     assert.deepEqual(lines, []);
   });
 }
+
+function homeRects(width, height) {
+  const short = height <= 510;
+  const brandWidth = short ? 190 : 210, brandHeight = short ? 48 : 60;
+  const gap = short ? height * .04 : Math.min(60, Math.max(28, height * .07));
+  const menuWidth = Math.min(250, width - 80);
+  const menuHeight = short ? 200 : 4 * Math.min(60, Math.max(48, height * .072)) +
+    3 * Math.min(20, Math.max(12, height * .024));
+  const top = short ? (height - (brandHeight + gap + menuHeight + 20)) / 2 + 10 :
+    Math.min(width * .35, height * .16);
+  return [
+    { left: (width - brandWidth) / 2, top, right: (width + brandWidth) / 2, bottom: top + brandHeight },
+    { left: (width - menuWidth) / 2, top: top + brandHeight + gap, right: (width + menuWidth) / 2,
+      bottom: top + brandHeight + gap + menuHeight }
+  ];
+}
+
+test('five home spirals fit without overlapping the brand or menu at mobile and desktop sizes', () => {
+  const { layoutHome } = setup();
+  for (const [width, height] of [[320, 320], [320, 400], [320, 568], [375, 667], [390, 844], [667, 375], [768, 1024], [1440, 900]]) {
+    const rects = homeRects(width, height);
+    const positions = layoutHome(width, height, rects);
+    const gap = height < 360 ? 6 : 8;
+    assert.equal(positions.length, 5);
+    for (const [index, position] of positions.entries()) {
+      assert.ok(position.size >= 20 && position.size <= 45, `${width}x${height}: spiral ${index} is ${position.size}px`);
+      const left = position.x - position.size / 2, right = position.x + position.size / 2;
+      const top = position.y - position.size / 2, bottom = position.y + position.size / 2;
+      assert.ok(left >= gap && top >= gap && right <= width - gap && bottom <= height - gap);
+      for (const rect of rects) {
+        assert.ok(right <= rect.left - gap || left >= rect.right + gap ||
+          bottom <= rect.top - gap || top >= rect.bottom + gap, `${width}x${height}: spiral ${index} overlaps UI`);
+      }
+      for (const other of positions.slice(index + 1)) {
+        assert.ok(Math.max(Math.abs(position.x - other.x), Math.abs(position.y - other.y)) >=
+          (position.size + other.size) / 2 + gap - .001);
+      }
+    }
+  }
+});
+
+test('home spirals use distinct sizes across the 20–45 pixel range', () => {
+  const { layoutHome } = setup();
+  const desktop = layoutHome(1440, 900, homeRects(1440, 900));
+  assert.deepEqual(Array.from(desktop, position => position.size), [20, 32, 24, 45, 28]);
+  const mobile = layoutHome(375, 667, homeRects(375, 667));
+  assert.ok(new Set(mobile.map(position => position.size)).size >= 3);
+});
+
+test('home spirals alternate single-arm fire and explode on staggered recurring cycles', () => {
+  const { setHomeLayout, updateHome, homeSpirals } = setup();
+  setHomeLayout(400, 400, homeRects(400, 400));
+  updateHome(0);
+  const states = homeSpirals();
+  assert.equal(states.length, 5);
+  assert.equal(new Set(states.map(state => state.next)).size, 5);
+  assert.ok(states.every(state => state.input === null && state.shots.length === 0));
+
+  updateHome(1.2);
+  assert.equal(states[0].input, 'ambient');
+  assert.equal(states[0].exploding, false);
+  assert.equal(states[1].input, null);
+  updateHome(1.68);
+  assert.equal(states[0].shots.length, 1);
+  assert.equal(states[0].shots[0].armIndex, 3);
+  updateHome(1.85);
+  assert.equal(states[1].exploding, true);
+  updateHome(2.33);
+  assert.equal(states[1].shots.length, 5);
+  assert.deepEqual(Array.from(states[1].shots, shot => shot.armIndex), [0, 1, 2, 3, 4]);
+  updateHome(2.7);
+  assert.equal(states[0].shots.length, 0);
+  updateHome(6.2);
+  assert.equal(states[0].exploding, true);
+  updateHome(6.68);
+  assert.equal(states[0].shots.length, 5);
+});
+
+test('home rendering uses half opacity and clips the protected UI; reduced motion leaves spirals still', () => {
+  const { drawHome, updateHome, homeSpirals, motion, clips, alphas } = setup();
+  drawHome(0);
+  assert.ok(alphas.includes(.5));
+  assert.ok(clips.includes('evenodd'));
+  updateHome(1.2);
+  motion.matches = true;
+  updateHome(1.3);
+  assert.ok(homeSpirals().every(state => state.input === null && state.release === null && state.shots.length === 0));
+  assert.equal(homeSpirals().length, 5);
+  drawHome(2);
+  assert.ok(alphas.includes(.5));
+});
