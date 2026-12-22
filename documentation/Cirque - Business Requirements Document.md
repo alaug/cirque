@@ -37,12 +37,13 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 * **Spawning Bounds:** Circles spawn circumferentially around the central spiral pattern.  
 * **Scale-In Animation:** No target circles are visible at game start. The first six enter one by one after the centerpiece entrance, then normal spawning resumes. Each circle scales from an initial radius of 0px up to a maximum radius of 20px.
 * **Overlay Graphics:** Each circle spins into view while rendering an intrinsic radial pattern directly on top of its body.  
-* **Concurrency Cap:** A strict maximum of 15 target circles may be visible or animating on screen simultaneously.  
+* **Concurrency Cap:** Easy allows at most 15 target circles, Medium at most 11, and Hard at most 7, including targets that are visible or animating.
 * **Despawn Mechanism:** If unhit within their active window, circles animate outward by scaling down to 0px before unmounting from memory.
 
 ## **3.3 Release Mechanic (Arm-to-Tip Transition)**
 
 * **Hold Phase (Charge):** When the player presses and holds Fire, the selected arm fills from its outer tip toward its inner tip using the spiral gradient's darkest purple (`#4c1688`). A partial charge finishes filling in the same direction on release. The charged arm and fired tip retain this color in both themes; release contraction, launch, and regeneration animations are unchanged.
+* **Aiming Guide:** While charging Fire or Explode, Easy shows each armed trajectory from its tip to the outer rim, Medium shows half that distance, and Hard hides the trajectory. The outer board guide remains visible in every mode.
 * **Release Phase (Morph):** Upon button release, the fully purple arm contracts from its interior root toward its outer tip, leaving approximately the last 15 CSS pixels as the projectile.
 * **Inertial Trajectory:** The curved tip launches along a linear vector defined by the tangential rotational velocity and directional angle of the spiral at the exact millisecond of release.
 * **Hub Regeneration:** Immediately following launch, a replacement arm interpolates back into the empty spiral slot.
@@ -95,7 +96,7 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
 * **Theme Selector:** Two-state toggle between:  
   * **Standard Theme:** Clean, high-contrast flat aesthetic against a pure white base.  
   * **Neon Theme:** High-saturation, luminescent visual accents with dark canvas contrast.  
-* **Difficulty Modes:** Configurable selector supporting Easy, Medium, and Hard balancing profiles.
+* **Difficulty Modes:** Configurable selector supporting Easy, Medium (default), and Hard balancing profiles. The selected mode applies to the next game and is saved locally.
 
 ## **6.2 About**
 
@@ -118,11 +119,11 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
 - [x] **Point-Scaling Matrix:** Targets grow to a maximum **radius** of 20 CSS pixels. Score 10 points at diameters up to 5px, 1 point at 20px and above, and round `10 - 9 * (diameter - 5) / 15` to the nearest integer in between.
 - [ ] **Difficulty Tuning Parameters:** Playtest the initial values below before finalizing.
 
-| Difficulty | Rotation (rad/s) | Spawn interval (s) | Lifetime (s) | Final shrink (s) |
-| :---- | ----: | ----: | ----: | ----: |
-| Easy | 0.66 | 0.84 | 12 | 3 |
-| Medium | 0.95 | 0.78 | 9 | 2 |
-| Hard | 1.33 | 0.69 | 6 | 1.2 |
+| Difficulty | Rotation (rad/s) | Spawn interval (s) | Lifetime (s) | Final shrink (s) | Aiming guide | Target cap |
+| :---- | ----: | ----: | ----: | ----: | :---- | ----: |
+| Easy | 0.66 | 0.84 | 12 | 3 | Full line | 15 |
+| Medium (default) | 0.95 | 0.78 | 9 | 2 | Half line | 11 |
+| Hard | 1.33 | 0.69 | 6 | 1.2 | Hidden | 7 |
 
 Open [Cirque](../index.html) directly in a modern browser or serve the repository root as a static site. Hold Fire or Space to aim, then release to fire. Hold Explode and release to fire all five arms together. Tap +Time to add 10 seconds. Press R to switch direction. The back arrow ends the game. Statistics group games by the starting target ring radius: Small below 160px, Medium from 160px to below 230px, and Large from 230px.
 

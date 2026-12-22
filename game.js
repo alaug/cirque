@@ -7,12 +7,12 @@ const spiral = document.createElement('canvas');
 const fontFamily = getComputedStyle(document.documentElement).fontFamily;
 const tau = Math.PI * 2;
 const profiles = {
-  Easy:   { speed: .66, interval: .84, life: 12, shrink: 3 },
-  Medium: { speed: .95, interval: .78, life: 9, shrink: 2 },
-  Hard:   { speed: 1.33, interval: .69, life: 6, shrink: 1.2 }
+  Easy:   { speed: .66, interval: .84, life: 12, shrink: 3, targetCap: 15, aimFraction: 1 },
+  Medium: { speed: .95, interval: .78, life: 9, shrink: 2, targetCap: 11, aimFraction: .5 },
+  Hard:   { speed: 1.33, interval: .69, life: 6, shrink: 1.2, targetCap: 7, aimFraction: 0 }
 };
 const data = {
-  theme: 'Standard', difficulty: 'Easy', best: 0, played: 0, longest: 0,
+  theme: 'Standard', difficulty: 'Medium', best: 0, played: 0, longest: 0,
   plain: 0, last: null, sizes: { Small: 0, Medium: 0, Large: 0 }
 };
 const storageKey = 'cirque.v1';
@@ -190,6 +190,7 @@ window.addEventListener('resize', resize);
 resize();
 
 function spawn(now) {
+  if (game.targets.length >= game.targetCap) return;
   const free = [];
   for (let i = 0; i < 15; i++) {
     if (!game.targets.some(t => t.slot === i)) free.push(i);
@@ -627,7 +628,7 @@ function draw(now) {
     ctx.shadowColor = '#b237ff99';
   }
   drawSpiral(entrance, now, spiralStops[0][1]);
-  if (game.input !== null) {
+  if (game.input !== null && game.aimFraction > 0) {
     for (const armIndex of game.exploding ? spiralArms.keys() : [game.armIndex]) {
       const geometry = releaseGeometry(armIndex);
       ctx.save();
@@ -635,7 +636,7 @@ function draw(now) {
       ctx.setLineDash([2, 7]);
       ctx.beginPath();
       ctx.moveTo(geometry.radius, 0);
-      ctx.lineTo(geometry.radius, game.direction * Math.sqrt(orbit ** 2 - geometry.radius ** 2));
+      ctx.lineTo(geometry.radius, game.direction * Math.sqrt(orbit ** 2 - geometry.radius ** 2) * game.aimFraction);
       ctx.strokeStyle = purple;
       ctx.lineWidth = 2;
       ctx.stroke();
