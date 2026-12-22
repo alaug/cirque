@@ -287,7 +287,7 @@ function step(now) {
         save();
       }
       $('score').textContent = g.score;
-      g.deadline = now + 30;
+      g.deadline += 3;
       g.bursts.push({ ...t, r, hit: now, reward });
       g.targets.splice(g.targets.indexOf(t), 1);
       return false;

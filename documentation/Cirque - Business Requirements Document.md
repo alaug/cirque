@@ -60,8 +60,8 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 
 ## **3.5 Game Timer**
 
-* **Active Clock:** The game runs on a continuous countdown clock.  
-* **Timer Reset:** Successful collision with any active target circle immediately replenishes and resets the game clock to a full 30 seconds.
+* **Active Clock:** The game runs on a continuous countdown clock starting at 30 seconds.
+* **Target Hit Bonus:** Successful collision with any active target circle immediately adds 3 seconds to the current clock. Multiple hits add 3 seconds each; there is no cap.
 
 ## **3.6 In-Game Power-Ups**
 
