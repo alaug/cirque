@@ -82,6 +82,7 @@ const chargeDuration = .3;
 const releaseDuration = .18;
 const regrowDuration = .22;
 const tipLength = 15;
+const powerUpLimit = 5;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function spiralScale(now) {
@@ -211,11 +212,13 @@ function start() {
   const now = previous = performance.now() / 1000;
   game = {
     ...profiles[data.difficulty], start: now, deadline: now + 30, direction: 1,
-    usedPowerUp: false, score: 0, targets: [], shots: [], bursts: [], offset: Math.random() * tau,
+    usedPowerUp: false, powerUps: { addTime: powerUpLimit, explode: powerUpLimit },
+    score: 0, targets: [], shots: [], bursts: [], offset: Math.random() * tau,
     ready: now, input: null, release: null, armIndex: 1, exploding: false,
     next: now + entranceDuration, initialSpawns: 6
   };
   for (const id of ['fire', 'explode']) $(id).classList.remove('charging');
+  updatePowerUps();
   resize();
   data.played++;
   data.sizes[orbit < 160 ? 'Small' : orbit < 230 ? 'Medium' : 'Large']++;
@@ -225,6 +228,12 @@ function start() {
   $('time').textContent = '30';
   $('time').classList.remove('urgent');
   advance(now);
+}
+function updatePowerUps() {
+  for (const [id, count] of [['add-time', game.powerUps.addTime], ['explode', game.powerUps.explode]]) {
+    $(`${id}-count`).textContent = String(count);
+    $(id).disabled = count === 0;
+  }
 }
 function finish(now, timeout) {
   const elapsed = now - game.start;
@@ -322,15 +331,17 @@ function reverse() {
 $('add-time').onclick = () => {
   const now = performance.now() / 1000;
   advance(now);
-  if (!game) return;
+  if (!game || !game.powerUps.addTime) return;
+  game.powerUps.addTime--;
   game.deadline += 10;
   game.usedPowerUp = true;
+  updatePowerUps();
   advance(now);
 };
 function charge(input, exploding = false) {
   const now = performance.now() / 1000;
   advance(now);
-  if (!game || game.input !== null || now < game.ready) return;
+  if (!game || game.input !== null || now < game.ready || (exploding && !game.powerUps.explode)) return;
   if (game.release && !game.exploding) {
     game.armIndex = (game.armIndex + 1) % spiralArms.length;
   }
@@ -365,7 +376,11 @@ function release(input, cancel = false) {
       tip: geometry.tip, speed: game.direction * (2 + game.speed), launch
     });
   }
-  if (game.exploding) game.usedPowerUp = true;
+  if (game.exploding) {
+    game.powerUps.explode--;
+    game.usedPowerUp = true;
+    updatePowerUps();
+  }
   game.ready = launch + regrowDuration;
 }
 const fire = $('fire');

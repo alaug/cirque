@@ -35,9 +35,9 @@
         </div>
         <div id="board"></div>
         <footer>
-          <button id="add-time">+Time</button>
+          <button id="add-time" aria-label="+Time" aria-describedby="add-time-remaining">+Time<span class="power-count" id="add-time-remaining"><span id="add-time-count">5</span><span class="sr-only"> remaining</span></span></button>
           <button id="fire">Fire</button>
-          <button id="explode">Explode</button>
+          <button id="explode" aria-label="Explode" aria-describedby="explode-remaining">Explode<span class="power-count" id="explode-remaining"><span id="explode-count">5</span><span class="sr-only"> remaining</span></span></button>
         </footer>
       </div>
       <div class="screen-content game-over" id="over" hidden>
@@ -82,7 +82,7 @@
         </div>
         <div class="tab-panel" id="tips" role="tabpanel" aria-labelledby="tips-tab" hidden>
           <p>Tap +Time to add 10 seconds to the clock. Press R to change direction.</p>
-          <p>Hold Explode to charge all five arms, then release to fire them together.</p>
+          <p>Hold Explode to charge all five arms, then release to fire them together. You get five uses each of +Time and Explode per game.</p>
           <p>Targets shrink before disappearing. Aim for a smaller target to earn more points.</p>
           <p>Difficulty changes the aiming guide and target limit: Easy shows the full line and allows 15 targets; Medium (default) shows half the line and allows 11; Hard hides the line and allows 7.</p>
         </div>

@@ -63,6 +63,9 @@ function setup(saved = null) {
     spawn: now => vm.runInContext(`spawn(${now})`, context),
     draw: now => vm.runInContext(`draw(${now})`, context),
     start: () => vm.runInContext('start(); game', context),
+    currentGame: () => vm.runInContext('game', context),
+    charge: (input, exploding = false) => vm.runInContext(`charge('${input}', ${exploding})`, context),
+    release: (input, cancel = false) => vm.runInContext(`release('${input}', ${cancel})`, context),
     hitAt(now) {
       game.targets.push({ slot: 0, born: now - .5, x: 1, y: 0, color: 0 });
       game.shots.push({ radius: orbit, angle: 0, speed: 0, launch: now });
@@ -147,6 +150,97 @@ for (const [difficulty, cap] of [['Easy', 15], ['Medium', 11], ['Hard', 7]]) {
     assert.equal(new Set(game.targets.map(target => target.slot)).size, cap);
   });
 }
+
+test('+Time has five independent uses and disables at zero without changing the deadline afterward', () => {
+  const { game, element } = setup();
+  const button = element('add-time');
+  assert.equal(element('add-time-count').textContent, '5');
+  assert.equal(button.disabled, false);
+  assert.equal(element('explode-count').textContent, '5');
+  assert.equal(element('explode').disabled, false);
+
+  for (let remaining = 4; remaining >= 0; remaining--) {
+    button.onclick();
+    assert.equal(game.powerUps.addTime, remaining);
+    assert.equal(element('add-time-count').textContent, String(remaining));
+    assert.equal(button.disabled, remaining === 0);
+    assert.equal(game.deadline, 30 + (5 - remaining) * 10);
+  }
+  button.onclick();
+  assert.equal(game.powerUps.addTime, 0);
+  assert.equal(game.deadline, 80);
+  assert.equal(game.powerUps.explode, 5);
+  assert.equal(element('explode').disabled, false);
+  assert.equal(game.usedPowerUp, true);
+});
+
+test('Explode consumes a use only when released, fires five arms, and cannot charge at zero', () => {
+  const { game, clock, element, advance, charge, release } = setup();
+  const button = element('explode');
+  assert.equal(element('explode-count').textContent, '5');
+  assert.equal(button.disabled, false);
+
+  charge('cancel', true);
+  assert.equal(game.powerUps.explode, 5);
+  assert.equal(element('explode-count').textContent, '5');
+  release('cancel', true);
+  assert.equal(game.powerUps.explode, 5);
+  assert.equal(game.shots.length, 0);
+  assert.equal(game.usedPowerUp, false);
+
+  for (let i = 0; i < 5; i++) {
+    clock.now = i * 1000;
+    charge('explode', true);
+    assert.equal(game.powerUps.explode, 5 - i);
+    assert.equal(button.disabled, false);
+    release('explode');
+    assert.equal(game.powerUps.explode, 4 - i);
+    assert.equal(element('explode-count').textContent, String(4 - i));
+    assert.equal(button.disabled, i === 4);
+    assert.equal(game.shots.slice(-5).length, 5);
+    assert.deepEqual(Array.from(game.shots.slice(-5), shot => shot.armIndex), [0, 1, 2, 3, 4]);
+  }
+  assert.equal(game.usedPowerUp, true);
+  assert.equal(game.powerUps.addTime, 5);
+  assert.equal(element('add-time').disabled, false);
+  clock.now = 5000;
+  advance(5);
+  const shots = game.shots.length;
+  charge('blocked', true);
+  assert.equal(game.input, null);
+  release('blocked');
+  assert.equal(game.powerUps.explode, 0);
+  assert.equal(game.shots.length, shots);
+  charge('fire');
+  assert.equal(game.input, 'fire');
+  release('fire');
+  assert.equal(game.shots.at(-1).armIndex, 1);
+  assert.equal(game.powerUps.explode, 0);
+});
+
+test('both power-up counts and buttons reset when retry starts a new game', () => {
+  const { game, clock, element, advance, charge, release, currentGame } = setup();
+  for (let i = 0; i < 5; i++) element('add-time').onclick();
+  for (let i = 0; i < 5; i++) {
+    clock.now = i * 1000;
+    charge('explode', true);
+    release('explode');
+  }
+  assert.equal(element('add-time').disabled, true);
+  assert.equal(element('explode').disabled, true);
+
+  clock.now = game.deadline * 1000;
+  advance(game.deadline);
+  assert.equal(element('over').hidden, false);
+  element('retry').onclick();
+  assert.equal(currentGame().powerUps.addTime, 5);
+  assert.equal(currentGame().powerUps.explode, 5);
+  assert.equal(element('add-time-count').textContent, '5');
+  assert.equal(element('explode-count').textContent, '5');
+  assert.equal(element('add-time').disabled, false);
+  assert.equal(element('explode').disabled, false);
+  assert.equal(currentGame().usedPowerUp, false);
+});
 
 for (const [difficulty, fraction] of [['Easy', 1], ['Medium', .5], ['Hard', 0]]) {
   test(`${difficulty} shows the expected trajectory when charging Fire or Explode`, () => {

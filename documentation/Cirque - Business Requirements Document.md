@@ -66,8 +66,9 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 
 ## **3.6 In-Game Power-Ups**
 
-* **+Time Power-Up:** Each activation adds 10 seconds to the current clock, with no usage limit.
-* **Explode Power-Up:** Hold Explode to charge all five arms together from their outer tips inward in the darkest purple. Releasing fires all five tips simultaneously along their own tangential trajectories, using the existing release and regeneration animations. A quick tap finishes the charge before launching. Fire and Explode share the same cooldown and cannot charge concurrently. Canceled input does not fire or count as a power-up use. After Explode, single-arm firing resumes at the arm that was next in sequence. Focused Explode also supports holding and releasing Space or Enter.
+* **Power-Up Counts:** +Time and Explode each start with 5 uses per game, shown to the right of their labels. Each successful use decrements that power-up's count by 1; at 0 its button is disabled. Both counts reset to 5 when a new game starts.
+* **+Time Power-Up:** Each activation adds 10 seconds to the current clock and consumes one use.
+* **Explode Power-Up:** Hold Explode to charge all five arms together from their outer tips inward in the darkest purple. Releasing fires all five tips simultaneously along their own tangential trajectories, using the existing release and regeneration animations. A quick tap finishes the charge before launching. Fire and Explode share the same cooldown and cannot charge concurrently. Canceled input does not fire, consume a use, or count as a power-up use. After Explode, single-arm firing resumes at the arm that was next in sequence. Focused Explode also supports holding and releasing Space or Enter.
 * **Reverse Power-Up:** Press R to instantaneously reverse the central spiral's rotational direction (toggling between clockwise and counter-clockwise) while preserving current rotational speed.
 
 # **4\. Player Statistics (Stats) Requirements**
@@ -125,5 +126,5 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
 | Medium (default) | 0.95 | 0.78 | 9 | 2 | Half line | 11 |
 | Hard | 1.33 | 0.69 | 6 | 1.2 | Hidden | 7 |
 
-Open [Cirque](../index.html) directly in a modern browser or serve the repository root as a static site. Hold Fire or Space to aim, then release to fire. Hold Explode and release to fire all five arms together. Tap +Time to add 10 seconds. Press R to switch direction. The back arrow ends the game. Statistics group games by the starting target ring radius: Small below 160px, Medium from 160px to below 230px, and Large from 230px.
+Open [Cirque](../index.html) directly in a modern browser or serve the repository root as a static site. Hold Fire or Space to aim, then release to fire. Hold Explode and release to fire all five arms together. Tap +Time to add 10 seconds. +Time and Explode each have five uses per game. Press R to switch direction. The back arrow ends the game. Statistics group games by the starting target ring radius: Small below 160px, Medium from 160px to below 230px, and Large from 230px.
 
