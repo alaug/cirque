@@ -27,12 +27,14 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 ## **3.1 Board Layout & Central Radial Pattern**
 
 * **Layout Integrity:** Visual alignment, boundary constraints, and HUD positioning adhere to the game board reference specification.  
+* **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg`. On each game start it grows from zero to full size; with reduced motion enabled it appears at full size immediately. A separate release string remains visible for aiming and firing.
+* **Outer Guide:** The dashed outer circle remains fixed at full size throughout the game, including during the centerpiece entrance.
 * **Rotational Dynamics:** The primary central spiral operates at a default, slow clockwise rotational velocity during active play.
 
 ## **3.2 Target Circles Lifecycle**
 
 * **Spawning Bounds:** Circles spawn circumferentially around the central spiral pattern.  
-* **Scale-In Animation:** Target circles dynamically scale from an initial radius of 0px up to a maximum radius of 20px.  
+* **Scale-In Animation:** No target circles are visible at game start. The first six enter one by one after the centerpiece entrance, then normal spawning resumes. Each circle scales from an initial radius of 0px up to a maximum radius of 20px.
 * **Overlay Graphics:** Each circle spins into view while rendering an intrinsic radial pattern directly on top of its body.  
 * **Concurrency Cap:** A strict maximum of 15 target circles may be visible or animating on screen simultaneously.  
 * **Despawn Mechanism:** If unhit within their active window, circles animate outward by scaling down to 0px before unmounting from memory.
@@ -80,7 +82,7 @@ All player telemetry must be stored client-side via Web Storage (`localStorage` 
 
 A lightweight, non-intrusive onboarding module presenting concise instruction:
 
-* *"The thickest string from the spiral can be released to hit a target. Hit targets to add time on the clock to keep playing."*
+* *"The release string from the spiral can be fired to hit a target. Hit targets to add time on the clock to keep playing."*
 
 # **6\. "More" Menu Requirements**
 

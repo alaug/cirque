@@ -76,6 +76,15 @@ const palette = ['#6640ed', '#4b62ff', '#8636ee', '#c331db', '#f03895', '#ff7050
 const neon = ['#22eafa', '#398aff', '#af56ff', '#ff40ea', '#ff3487', '#ff9e4b', '#ff3487', '#af56ff'];
 const clamp = n => Math.max(0, Math.min(1, n));
 const cos = Math.cos, sin = Math.sin;
+const entranceDuration = .65;
+const targetStagger = .15;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function spiralScale(now) {
+  if (reducedMotion.matches) return 1;
+  const progress = clamp((now - game.start) / entranceDuration);
+  return 1 - (1 - progress) ** 3;
+}
 
 function screenFromHash() {
   const hash = location.hash.slice(1);
@@ -176,6 +185,7 @@ function spawn(now) {
   const slot = free[Math.floor(Math.random() * free.length)];
   const a = slot * tau / 15 + game.offset;
   game.targets.push({ slot, born: now, x: cos(a), y: sin(a), color: slot % 8 });
+  return true;
 }
 function start() {
   if (activeScreen !== 'game') {
@@ -188,10 +198,9 @@ function start() {
   game = {
     ...profiles[data.difficulty], start: now, deadline: now + 30, direction: 1,
     reversed: false, score: 0, targets: [], shots: [], bursts: [], offset: Math.random() * tau,
-    ready: now, input: null, next: now
+    ready: now, input: null, next: now + entranceDuration, initialSpawns: 6
   };
   resize();
-  for (let i = 0; i < 6; i++) spawn(now - i * game.interval);
   data.played++;
   data.sizes[orbit < 160 ? 'Small' : orbit < 230 ? 'Medium' : 'Large']++;
   data.last = Date.now();
@@ -243,8 +252,8 @@ function step(now) {
   const g = game;
   g.targets = g.targets.filter(t => now < t.born + g.life);
   if (now >= g.next) {
-    spawn(now);
-    g.next = now + g.interval;
+    if (spawn(now) && g.initialSpawns) g.initialSpawns--;
+    g.next = now + (g.initialSpawns ? targetStagger : g.interval);
   }
   g.bursts = g.bursts.filter(b => now - b.hit < .55);
   g.shots = g.shots.filter(shot => {
@@ -359,24 +368,36 @@ function string(a, color, width, from = 0, to = 1, pen = ctx) {
   }
   pen.stroke();
 }
-// Only the release string changes shape. Rotate the rest as one layer.
-function drawSpiral(colors) {
-  const size = hub * 2 + 6;
+// Keep the arm geometry and gradients aligned with cirque-spiral.svg.
+const spiralArms = [
+  ['M281 36C199 46 132 108 121 190c-13 85 34 159 108 172 12 2 19-12 9-20-54-30-80-86-69-146 12-66 58-117 116-138 14-4 10-24-4-22Z', [258, 49, 221, 337]],
+  ['M534 194C498 121 419 82 349 96c-83 15-145 85-131 162 2 14 19 15 23 1 11-59 57-105 116-116 63-12 124 14 160 63 9 11 24 2 17-12Z', [500, 184, 232, 224]],
+  ['M465 516c65-53 86-135 52-209-35-81-131-142-210-92-11 7-5 25 8 22 63-11 116 17 151 68 39 58 32 141-16 196-9 10 3 24 15 15Z', [464, 485, 329, 218]],
+  ['M140 525c69 48 158 40 222-15 68-58 97-155 22-224-11-10-26 0-19 13 31 54 24 113-17 163-47 56-129 73-198 44-14-5-21 11-10 19Z', [161, 492, 383, 278]],
+  ['M34 245c-12 79 30 157 105 194 82 40 169 10 194-62 4-12-11-20-19-10-42 44-108 53-164 25-63-31-98-86-95-145 1-15-18-16-21-2Z', [54, 235, 310, 364]]
+].map(([path, gradient]) => ({ path: new Path2D(path), gradient }));
+const spiralStops = [[0, '#4c1688'], [.44, '#ed39a4'], [.76, '#ff8017'], [1, '#ffd900']];
+
+function drawSpiral(entrance) {
+  if (!entrance) return;
+  const size = hub * 2.18;
   if (!spiral.width) {
     spiral.width = spiral.height = Math.ceil(size * Math.max(2, devicePixelRatio));
     const pen = spiral.getContext('2d');
-    pen.translate(spiral.width / 2, spiral.height / 2);
-    pen.scale(spiral.width / size, spiral.height / size);
-    pen.lineCap = 'round';
-    const count = 48;
-    for (let i = 1; i < count; i++) {
-      const f = i * colors.length / count;
-      const a = colors[Math.floor(f)], b = colors[Math.ceil(f) % colors.length];
-      const color = `color-mix(in srgb, ${a}, ${b} ${(f % 1) * 100}%)`;
-      string(tau * i / count, color, hub * .025, 0, 1, pen);
+    pen.scale(spiral.width / 568, spiral.height / 568);
+    pen.translate(-5, -14);
+    pen.lineWidth = 4.05;
+    pen.lineJoin = 'round';
+    for (const arm of spiralArms) {
+      const gradient = pen.createLinearGradient(...arm.gradient);
+      for (const [offset, color] of spiralStops) gradient.addColorStop(offset, color);
+      pen.fillStyle = pen.strokeStyle = gradient;
+      pen.fill(arm.path);
+      pen.stroke(arm.path);
     }
   }
   ctx.save();
+  ctx.scale(entrance, entrance);
   ctx.rotate(angle);
   ctx.drawImage(spiral, -size / 2, -size / 2, size, size);
   ctx.restore();
@@ -435,6 +456,7 @@ function draw(now) {
   if (!game) return;
   ctx.save();
   ctx.translate(cx, cy);
+  const entrance = spiralScale(now);
   ctx.setLineDash([2, 6]);
   circle(0, 0, orbit, dark ? '#56407a' : '#d6c9f7', 1.4);
   ctx.setLineDash([]);
@@ -442,8 +464,10 @@ function draw(now) {
     ctx.shadowBlur = 8;
     ctx.shadowColor = '#b237ff99';
   }
-  drawSpiral(colors);
-  const width = Math.max(4, hub * .055);
+  drawSpiral(entrance);
+  ctx.save();
+  ctx.scale(entrance, entrance);
+  const width = Math.max(2, hub * .035);
   const ink = dark ? '#ffffff' : '#28164f';
   const progress = clamp(1 + (now - game.ready) / .2);
   if (progress) string(angle, ink, width, 0, progress);
@@ -461,6 +485,7 @@ function draw(now) {
     ctx.restore();
   }
   if (progress === 1) circle(hub * cos(angle), hub * sin(angle), 5 * scale, game.input === null ? ink : purple);
+  ctx.restore();
   for (const t of game.targets) {
     rosette(t.x * orbit, t.y * orbit, radius(t, now), (now - t.born) * 1.8, colors[t.color]);
   }
