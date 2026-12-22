@@ -28,7 +28,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 
 * **Layout Integrity:** Visual alignment, boundary constraints, and HUD positioning adhere to the game board reference specification.  
 * **HUD & Controls:** Time is at the upper left and Score at the upper right of the play field. The bottom row has three equal, independently separated sections: +Time, Fire, and Explode. Fire retains hold-to-charge and release-to-fire behavior; Explode is disabled until implemented.
-* **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg`. On each game start it grows from zero to full size with one clockwise entrance turn, matching the home icon's 0.8-second duration and easing, on top of its normal gameplay rotation. With reduced motion enabled it appears at full size immediately without the entrance turn. One arm is used for aiming and firing.
+* **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg`. On each game start it grows from zero to full size with one clockwise entrance turn, matching the home icon's 0.8-second duration and easing, on top of its normal gameplay rotation. With reduced motion enabled it appears at full size immediately without the entrance turn. All five arms take turns aiming and firing in sequence, wrapping back to the first after the fifth.
 * **Outer Guide:** The dashed outer circle remains fixed at full size throughout the game, including during the centerpiece entrance.
 * **Rotational Dynamics:** The primary central spiral operates at a default, slow clockwise rotational velocity during active play.
 
@@ -46,6 +46,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 * **Release Phase (Morph):** Upon button release, the fully purple arm contracts from its interior root toward its outer tip, leaving approximately the last 15 CSS pixels as the projectile.
 * **Inertial Trajectory:** The curved tip launches along a linear vector defined by the tangential rotational velocity and directional angle of the spiral at the exact millisecond of release.
 * **Hub Regeneration:** Immediately following launch, a replacement arm interpolates back into the empty spiral slot.
+* **Arm Sequence:** After a shot and its regeneration complete, the next charge uses the next arm. Each arm uses its own charge path, tip, and tangential launch direction. Canceling a charge does not advance the sequence; starting a new game resets it.
 
 ## **3.4 Collision & Scoring System**
 
@@ -84,7 +85,7 @@ All player telemetry must be stored client-side via Web Storage (`localStorage` 
 
 A lightweight, non-intrusive onboarding module presenting concise instruction:
 
-* *"One arm of the spiral turns purple when you hold Fire or Space. Release to fire its tip at a target. Hit targets to add time on the clock to keep playing."*
+* *"The next arm of the spiral turns purple when you hold Fire or Space. Release to fire its tip at a target. Each shot advances to the next arm in sequence. Hit targets to add time on the clock to keep playing."*
 
 # **6\. "More" Menu Requirements**
 
