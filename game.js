@@ -491,11 +491,11 @@ function drawSelectedArm(now, purple) {
   if (game.input !== null) {
     paintArm(ctx, arm, gradient);
     const progress = clamp((now - game.held) / chargeDuration);
-    if (progress) paintArm(ctx, arm, purple, releaseRibbon(0, progress));
+    if (progress) paintArm(ctx, arm, purple, releaseRibbon(1 - progress, 1));
   } else if (r && now < r.fillEnd) {
     paintArm(ctx, arm, gradient);
     const progress = r.progress + (1 - r.progress) * clamp((now - r.start) / (r.fillEnd - r.start));
-    if (progress) paintArm(ctx, arm, purple, releaseRibbon(0, progress));
+    if (progress) paintArm(ctx, arm, purple, releaseRibbon(1 - progress, 1));
   } else if (r && now < r.launch) {
     const progress = clamp((now - r.fillEnd) / releaseDuration);
     const from = releaseGeometry().tip * (1 - (1 - progress) ** 2);
@@ -610,7 +610,7 @@ function draw(now) {
     ctx.shadowBlur = 8;
     ctx.shadowColor = '#b237ff99';
   }
-  drawSpiral(entrance, now, purple);
+  drawSpiral(entrance, now, spiralStops[0][1]);
   if (game.input !== null) {
     const geometry = releaseGeometry();
     ctx.save();
@@ -628,7 +628,7 @@ function draw(now) {
     rosette(t.x * orbit, t.y * orbit, radius(t, now), (now - t.born) * 1.8, colors[t.color]);
   }
   for (const shot of game.shots) {
-    drawProjectile(shot, now, purple);
+    drawProjectile(shot, now, spiralStops[0][1]);
   }
   for (const b of game.bursts) {
     const age = (now - b.hit) / .55;

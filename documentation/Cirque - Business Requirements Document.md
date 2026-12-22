@@ -42,7 +42,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 
 ## **3.3 Release Mechanic (Arm-to-Tip Transition)**
 
-* **Hold Phase (Charge):** When the player presses and holds Fire, one arm in the central spiral animates from its inner end to its outer tip in solid purple (`#800080` / `#9333EA`).
+* **Hold Phase (Charge):** When the player presses and holds Fire, the selected arm fills from its outer tip toward its inner tip using the spiral gradient's darkest purple (`#4c1688`). A partial charge finishes filling in the same direction on release. The charged arm and fired tip retain this color in both themes; release contraction, launch, and regeneration animations are unchanged.
 * **Release Phase (Morph):** Upon button release, the fully purple arm contracts from its interior root toward its outer tip, leaving approximately the last 15 CSS pixels as the projectile.
 * **Inertial Trajectory:** The curved tip launches along a linear vector defined by the tangential rotational velocity and directional angle of the spiral at the exact millisecond of release.
 * **Hub Regeneration:** Immediately following launch, a replacement arm interpolates back into the empty spiral slot.
