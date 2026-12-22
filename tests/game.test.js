@@ -130,6 +130,12 @@ test('home menu uses the reference Stats and Tutorial icons and shares the brand
   assert.match(styles, /#home button\s*\{[^}]*width: 100%/);
 });
 
+test('home brand and menu spacing include the extra 20 pixels', () => {
+  assert.match(styles, /#home\s*\{[^}]*top: 20px;[^}]*gap: calc\(clamp\(28px,7dvh,60px\) \+ 20px\)/);
+  assert.match(styles, /@media \(max-height: 510px\)\s*\{\s*#home\s*\{ top: 30px;[^}]*gap: calc\(4dvh \+ 20px\)/);
+  assert.match(styles, /@media \(max-height: 360px\)\s*\{\s*#home\s*\{ top: 20px; gap: calc\(4dvh \+ 12px\); \}/);
+});
+
 test('targets reuse all five icon arms as solid-colored cached spirals', () => {
   const { targetSprite, drawTarget, palettes, images } = setup();
   const iconArms = Array.from(iconMarkup.matchAll(/<path[^>]* d="([^"]+)"/g), match => match[1]);
@@ -376,12 +382,12 @@ for (const [difficulty, fraction] of [['Easy', 1], ['Medium', .5], ['Hard', 0]])
 function homeRects(width, height) {
   const short = height <= 510;
   const brandWidth = short ? 190 : 210, brandHeight = short ? 48 : 60;
-  const gap = short ? height * .04 : Math.min(60, Math.max(28, height * .07));
+  const gap = short ? height * .04 + (height <= 360 ? 12 : 20) : Math.min(60, Math.max(28, height * .07)) + 20;
   const menuWidth = Math.min(250, width - 80);
-  const menuHeight = short ? 200 : 4 * Math.min(60, Math.max(48, height * .072)) +
+  const menuHeight = short ? (height <= 360 ? 188 : 200) : 4 * Math.min(60, Math.max(48, height * .072)) +
     3 * Math.min(20, Math.max(12, height * .024));
-  const top = short ? (height - (brandHeight + gap + menuHeight + 20)) / 2 + 10 :
-    Math.min(width * .35, height * .16);
+  const top = short ? (height - (brandHeight + gap + menuHeight + 20)) / 2 + 10 + (height <= 360 ? 20 : 30) :
+    Math.min(width * .35, height * .16) + 20;
   return [
     { left: (width - brandWidth) / 2, top, right: (width + brandWidth) / 2, bottom: top + brandHeight },
     { left: (width - menuWidth) / 2, top: top + brandHeight + gap, right: (width + menuWidth) / 2,

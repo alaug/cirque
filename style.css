@@ -34,7 +34,7 @@ main {
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 section { display: flex; flex-direction: column; align-items: center; }
-#home { align-self: start; width: max-content; max-width: 100%; gap: clamp(28px,7dvh,60px); padding: calc(max(10px,env(safe-area-inset-top)) + min(35vw,16dvh)) 12px max(10px,env(safe-area-inset-bottom)); }
+#home { position: relative; top: 20px; align-self: start; width: max-content; max-width: 100%; gap: calc(clamp(28px,7dvh,60px) + 20px); padding: calc(max(10px,env(safe-area-inset-top)) + min(35vw,16dvh)) 12px max(10px,env(safe-area-inset-bottom)); }
 .brand { display: flex; align-items: center; gap: 14px; }
 #logo { width: 60px; height: 60px; }
 #home:not([hidden]) #logo { animation: logo-entrance .8s cubic-bezier(.22,1,.36,1) backwards; }
@@ -126,9 +126,13 @@ aside { position: fixed; bottom: 0; text-align: center; width: 100%; font-size: 
   .tabs { margin-bottom: 12px; }
 }
 @media (max-height: 510px) {
-  #home { align-self: center; gap: 4dvh; padding-top: max(10px,env(safe-area-inset-top)); }
+  #home { top: 30px; align-self: center; gap: calc(4dvh + 20px); padding-top: max(10px,env(safe-area-inset-top)); }
   #logo { width: 48px; height: 48px; }
   h1 { font-size: 34px; }
   nav { gap: 8px; }
   #home button { height: 44px; min-height: 0; }
+}
+@media (max-height: 360px) {
+  #home { top: 20px; gap: calc(4dvh + 12px); }
+  nav { gap: 4px; }
 }
