@@ -78,6 +78,10 @@ const clamp = n => Math.max(0, Math.min(1, n));
 const cos = Math.cos, sin = Math.sin;
 const entranceDuration = .65;
 const targetStagger = .15;
+const chargeDuration = .3;
+const releaseDuration = .18;
+const regrowDuration = .22;
+const tipLength = 15;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function spiralScale(now) {
@@ -198,7 +202,7 @@ function start() {
   game = {
     ...profiles[data.difficulty], start: now, deadline: now + 30, direction: 1,
     reversed: false, score: 0, targets: [], shots: [], bursts: [], offset: Math.random() * tau,
-    ready: now, input: null, next: now + entranceDuration, initialSpawns: 6
+    ready: now, input: null, release: null, next: now + entranceDuration, initialSpawns: 6
   };
   resize();
   data.played++;
@@ -244,8 +248,8 @@ function points(diameter) {
 function position(shot, now) {
   const travel = Math.max(0, now - shot.launch) * shot.speed;
   return {
-    x: hub * cos(shot.angle) - travel * sin(shot.angle) * orbit,
-    y: hub * sin(shot.angle) + travel * cos(shot.angle) * orbit
+    x: shot.radius * cos(shot.angle) - travel * sin(shot.angle) * orbit,
+    y: shot.radius * sin(shot.angle) + travel * cos(shot.angle) * orbit
   };
 }
 function step(now) {
@@ -309,6 +313,7 @@ function charge(input) {
   if (!game || game.input !== null || now < game.ready) return;
   game.input = input;
   game.held = now;
+  game.release = null;
   $('fire').classList.add('charging');
 }
 function release(input, cancel = false) {
@@ -316,11 +321,19 @@ function release(input, cancel = false) {
   const now = performance.now() / 1000;
   advance(now);
   if (!game) return;
+  const progress = clamp((now - game.held) / chargeDuration);
   game.input = null;
   $('fire').classList.remove('charging');
   if (cancel) return;
-  game.shots.push({ angle, speed: game.direction * (2 + game.speed), launch: now + .11 });
-  game.ready = now + .31;
+  const fillEnd = now + (1 - progress) * .12;
+  const launch = fillEnd + releaseDuration;
+  const geometry = releaseGeometry();
+  game.release = { start: now, progress, fillEnd, launch, regrow: launch + regrowDuration };
+  game.shots.push({
+    angle: angle + geometry.angle, rotation: angle, radius: geometry.radius, size: geometry.size,
+    tip: geometry.tip, speed: game.direction * (2 + game.speed), launch
+  });
+  game.ready = launch + regrowDuration;
 }
 const fire = $('fire');
 fire.onpointerdown = e => {
@@ -356,18 +369,6 @@ function circle(x, y, r, color, width = 0) {
     ctx.fill();
   }
 }
-function string(a, color, width, from = 0, to = 1, pen = ctx) {
-  pen.strokeStyle = color;
-  pen.lineWidth = width;
-  pen.beginPath();
-  for (let i = 0; i <= 32; i++) {
-    const t = from + (to - from) * i / 32;
-    const r = hub * (.12 + .88 * t);
-    const theta = a - 2.25 * (1 - t);
-    pen.lineTo(r * cos(theta), r * sin(theta));
-  }
-  pen.stroke();
-}
 // Keep the arm geometry and gradients aligned with cirque-spiral.svg.
 const spiralArms = [
   ['M281 36C199 46 132 108 121 190c-13 85 34 159 108 172 12 2 19-12 9-20-54-30-80-86-69-146 12-66 58-117 116-138 14-4 10-24-4-22Z', [258, 49, 221, 337]],
@@ -377,8 +378,95 @@ const spiralArms = [
   ['M34 245c-12 79 30 157 105 194 82 40 169 10 194-62 4-12-11-20-19-10-42 44-108 53-164 25-63-31-98-86-95-145 1-15-18-16-21-2Z', [54, 235, 310, 364]]
 ].map(([path, gradient]) => ({ path: new Path2D(path), gradient }));
 const spiralStops = [[0, '#4c1688'], [.44, '#ed39a4'], [.76, '#ff8017'], [1, '#ffd900']];
+const releaseArmIndex = 1;
+const releaseTip = { x: 525.5, y: 200 };
+const releaseCurves = [
+  [[229.5, 258.5], [228, 190.5], [282, 132.5], [353, 119.5]],
+  [[353, 119.5], [419.5, 106.5], [489.5, 139], [releaseTip.x, releaseTip.y]]
+];
+const releaseTrack = [];
+for (const curve of releaseCurves) {
+  for (let i = 0; i <= 40; i++) {
+    if (i === 0 && releaseTrack.length) continue;
+    const t = i / 40, u = 1 - t;
+    const x = u ** 3 * curve[0][0] + 3 * u * u * t * curve[1][0] + 3 * u * t * t * curve[2][0] + t ** 3 * curve[3][0];
+    const y = u ** 3 * curve[0][1] + 3 * u * u * t * curve[1][1] + 3 * u * t * t * curve[2][1] + t ** 3 * curve[3][1];
+    const last = releaseTrack.at(-1);
+    releaseTrack.push({ x, y, length: last ? last.length + Math.hypot(x - last.x, y - last.y) : 0 });
+  }
+}
+const releaseTrackLength = releaseTrack.at(-1).length;
 
-function drawSpiral(entrance) {
+function releaseGeometry() {
+  const size = hub * 2.18;
+  const dx = releaseTip.x - 289, dy = releaseTip.y - 298;
+  return {
+    size, angle: Math.atan2(dy, dx), radius: Math.hypot(dx, dy) * size / 568,
+    tip: Math.max(0, 1 - tipLength / (releaseTrackLength * size / 568))
+  };
+}
+function releasePoint(fraction) {
+  const length = releaseTrackLength * clamp(fraction);
+  let index = 1;
+  while (index < releaseTrack.length - 1 && releaseTrack[index].length < length) index++;
+  const a = releaseTrack[index - 1], b = releaseTrack[index];
+  const t = (length - a.length) / (b.length - a.length);
+  const dx = b.x - a.x, dy = b.y - a.y, distance = Math.hypot(dx, dy);
+  return { x: a.x + dx * t, y: a.y + dy * t, dx: dx / distance, dy: dy / distance };
+}
+function releaseRibbon(from, to) {
+  const path = new Path2D();
+  const points = [];
+  for (let i = 0; i <= 40; i++) points.push(releasePoint(from + (to - from) * i / 40));
+  const half = 35;
+  const start = points[0], end = points.at(-1);
+  const startMargin = from === 0 ? 35 : 0, endMargin = to === 1 ? 35 : 0;
+  path.moveTo(start.x - start.dx * startMargin - start.dy * half, start.y - start.dy * startMargin + start.dx * half);
+  for (const p of points.slice(1)) path.lineTo(p.x - p.dy * half, p.y + p.dx * half);
+  path.lineTo(end.x + end.dx * endMargin - end.dy * half, end.y + end.dy * endMargin + end.dx * half);
+  path.lineTo(end.x + end.dx * endMargin + end.dy * half, end.y + end.dy * endMargin - end.dx * half);
+  for (const p of points.slice().reverse().slice(1)) path.lineTo(p.x + p.dy * half, p.y - p.dx * half);
+  path.lineTo(start.x - start.dx * startMargin + start.dy * half, start.y - start.dy * startMargin - start.dx * half);
+  path.closePath();
+  return path;
+}
+function armGradient(pen, arm) {
+  const gradient = pen.createLinearGradient(...arm.gradient);
+  for (const [offset, color] of spiralStops) gradient.addColorStop(offset, color);
+  return gradient;
+}
+function paintArm(pen, arm, paint, ribbon) {
+  pen.save();
+  if (ribbon) pen.clip(ribbon);
+  pen.fillStyle = pen.strokeStyle = paint;
+  pen.fill(arm.path);
+  pen.stroke(arm.path);
+  pen.restore();
+}
+function drawSelectedArm(now, purple) {
+  const arm = spiralArms[releaseArmIndex], gradient = armGradient(ctx, arm);
+  const r = game.release;
+  if (game.input !== null) {
+    paintArm(ctx, arm, gradient);
+    const progress = clamp((now - game.held) / chargeDuration);
+    if (progress) paintArm(ctx, arm, purple, releaseRibbon(0, progress));
+  } else if (r && now < r.fillEnd) {
+    paintArm(ctx, arm, gradient);
+    const progress = r.progress + (1 - r.progress) * clamp((now - r.start) / (r.fillEnd - r.start));
+    if (progress) paintArm(ctx, arm, purple, releaseRibbon(0, progress));
+  } else if (r && now < r.launch) {
+    const progress = clamp((now - r.fillEnd) / releaseDuration);
+    const from = releaseGeometry().tip * (1 - (1 - progress) ** 2);
+    paintArm(ctx, arm, purple, releaseRibbon(from, 1));
+  } else if (r && now < r.regrow) {
+    const progress = clamp((now - r.launch) / regrowDuration);
+    if (progress) paintArm(ctx, arm, gradient, releaseRibbon(0, progress));
+  } else {
+    paintArm(ctx, arm, gradient);
+  }
+}
+
+function drawSpiral(entrance, now, purple) {
   if (!entrance) return;
   const size = hub * 2.18;
   if (!spiral.width) {
@@ -388,18 +476,33 @@ function drawSpiral(entrance) {
     pen.translate(-5, -14);
     pen.lineWidth = 4.05;
     pen.lineJoin = 'round';
-    for (const arm of spiralArms) {
-      const gradient = pen.createLinearGradient(...arm.gradient);
-      for (const [offset, color] of spiralStops) gradient.addColorStop(offset, color);
-      pen.fillStyle = pen.strokeStyle = gradient;
-      pen.fill(arm.path);
-      pen.stroke(arm.path);
+    for (const [index, arm] of spiralArms.entries()) {
+      if (index !== releaseArmIndex) paintArm(pen, arm, armGradient(pen, arm));
     }
   }
   ctx.save();
   ctx.scale(entrance, entrance);
   ctx.rotate(angle);
   ctx.drawImage(spiral, -size / 2, -size / 2, size, size);
+  ctx.translate(-size / 2, -size / 2);
+  ctx.scale(size / 568, size / 568);
+  ctx.translate(-5, -14);
+  ctx.lineWidth = 4.05;
+  ctx.lineJoin = 'round';
+  drawSelectedArm(now, purple);
+  ctx.restore();
+}
+function drawProjectile(shot, now, purple) {
+  if (now < shot.launch) return;
+  const p = position(shot, now);
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(shot.rotation);
+  ctx.scale(shot.size / 568, shot.size / 568);
+  ctx.translate(-releaseTip.x, -releaseTip.y);
+  ctx.lineWidth = 4.05;
+  ctx.lineJoin = 'round';
+  paintArm(ctx, spiralArms[releaseArmIndex], purple, releaseRibbon(shot.tip, 1));
   ctx.restore();
 }
 const sprites = new Map();
@@ -464,35 +567,25 @@ function draw(now) {
     ctx.shadowBlur = 8;
     ctx.shadowColor = '#b237ff99';
   }
-  drawSpiral(entrance);
-  ctx.save();
-  ctx.scale(entrance, entrance);
-  const width = Math.max(2, hub * .035);
-  const ink = dark ? '#ffffff' : '#28164f';
-  const progress = clamp(1 + (now - game.ready) / .2);
-  if (progress) string(angle, ink, width, 0, progress);
+  drawSpiral(entrance, now, purple);
   if (game.input !== null) {
-    string(angle, purple, width + 1, 1 - clamp((now - game.held) * 6));
+    const geometry = releaseGeometry();
     ctx.save();
-    ctx.rotate(angle);
+    ctx.rotate(angle + geometry.angle);
     ctx.setLineDash([2, 7]);
     ctx.beginPath();
-    ctx.moveTo(hub, 0);
-    ctx.lineTo(hub, game.direction * Math.sqrt(orbit ** 2 - hub ** 2));
+    ctx.moveTo(geometry.radius, 0);
+    ctx.lineTo(geometry.radius, game.direction * Math.sqrt(orbit ** 2 - geometry.radius ** 2));
     ctx.strokeStyle = purple;
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.restore();
   }
-  if (progress === 1) circle(hub * cos(angle), hub * sin(angle), 5 * scale, game.input === null ? ink : purple);
-  ctx.restore();
   for (const t of game.targets) {
     rosette(t.x * orbit, t.y * orbit, radius(t, now), (now - t.born) * 1.8, colors[t.color]);
   }
   for (const shot of game.shots) {
-    const p = position(shot, now);
-    if (now < shot.launch) string(shot.angle, purple, width, 1 - (shot.launch - now) / .11);
-    circle(p.x, p.y, 5 * scale, purple);
+    drawProjectile(shot, now, purple);
   }
   for (const b of game.bursts) {
     const age = (now - b.hit) / .55;

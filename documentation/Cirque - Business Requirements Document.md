@@ -27,7 +27,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 ## **3.1 Board Layout & Central Radial Pattern**
 
 * **Layout Integrity:** Visual alignment, boundary constraints, and HUD positioning adhere to the game board reference specification.  
-* **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg`. On each game start it grows from zero to full size; with reduced motion enabled it appears at full size immediately. A separate release string remains visible for aiming and firing.
+* **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg`. On each game start it grows from zero to full size; with reduced motion enabled it appears at full size immediately. One arm is used for aiming and firing.
 * **Outer Guide:** The dashed outer circle remains fixed at full size throughout the game, including during the centerpiece entrance.
 * **Rotational Dynamics:** The primary central spiral operates at a default, slow clockwise rotational velocity during active play.
 
@@ -39,12 +39,12 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 * **Concurrency Cap:** A strict maximum of 15 target circles may be visible or animating on screen simultaneously.  
 * **Despawn Mechanism:** If unhit within their active window, circles animate outward by scaling down to 0px before unmounting from memory.
 
-## **3.3 Release Mechanic (String-to-Ball Transition)**
+## **3.3 Release Mechanic (Arm-to-Tip Transition)**
 
-* **Hold Phase (Charge):** When the player presses and holds the primary release button, one dedicated string in the central spiral animates to a solid purple hue (`#800080` / `#9333EA`).  
-* **Release Phase (Morph):** Upon button release, the highlighted string contracts from its interior root outward toward its perimeter tip, consolidating into a compact spherical projectile.  
-* **Inertial Trajectory:** The newly formed ball launches along a linear vector defined by the tangential rotational velocity and directional angle of the spiral at the exact millisecond of release.  
-* **Hub Regeneration:** Immediately following launch, a replacement string interpolates back into the empty spiral slot.
+* **Hold Phase (Charge):** When the player presses and holds the primary release button, one arm in the central spiral animates from its inner end to its outer tip in solid purple (`#800080` / `#9333EA`).
+* **Release Phase (Morph):** Upon button release, the fully purple arm contracts from its interior root toward its outer tip, leaving approximately the last 15 CSS pixels as the projectile.
+* **Inertial Trajectory:** The curved tip launches along a linear vector defined by the tangential rotational velocity and directional angle of the spiral at the exact millisecond of release.
+* **Hub Regeneration:** Immediately following launch, a replacement arm interpolates back into the empty spiral slot.
 
 ## **3.4 Collision & Scoring System**
 
@@ -82,7 +82,7 @@ All player telemetry must be stored client-side via Web Storage (`localStorage` 
 
 A lightweight, non-intrusive onboarding module presenting concise instruction:
 
-* *"The release string from the spiral can be fired to hit a target. Hit targets to add time on the clock to keep playing."*
+* *"One arm of the spiral turns purple when you hold the button or Space. Release to fire its tip at a target. Hit targets to add time on the clock to keep playing."*
 
 # **6\. "More" Menu Requirements**
 
