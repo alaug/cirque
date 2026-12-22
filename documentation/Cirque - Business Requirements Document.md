@@ -27,7 +27,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 ## **3.1 Board Layout & Central Radial Pattern**
 
 * **Layout Integrity:** Visual alignment, boundary constraints, and HUD positioning adhere to the game board reference specification.  
-* **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg`. On each game start it grows from zero to full size; with reduced motion enabled it appears at full size immediately. One arm is used for aiming and firing.
+* **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg`. On each game start it grows from zero to full size with one clockwise entrance turn, matching the home icon's 0.8-second duration and easing, on top of its normal gameplay rotation. With reduced motion enabled it appears at full size immediately without the entrance turn. One arm is used for aiming and firing.
 * **Outer Guide:** The dashed outer circle remains fixed at full size throughout the game, including during the centerpiece entrance.
 * **Rotational Dynamics:** The primary central spiral operates at a default, slow clockwise rotational velocity during active play.
 

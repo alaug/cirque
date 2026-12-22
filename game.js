@@ -76,7 +76,7 @@ const palette = ['#6640ed', '#4b62ff', '#8636ee', '#c331db', '#f03895', '#ff7050
 const neon = ['#22eafa', '#398aff', '#af56ff', '#ff40ea', '#ff3487', '#ff9e4b', '#ff3487', '#af56ff'];
 const clamp = n => Math.max(0, Math.min(1, n));
 const cos = Math.cos, sin = Math.sin;
-const entranceDuration = .65;
+const entranceDuration = .8;
 const targetStagger = .15;
 const chargeDuration = .3;
 const releaseDuration = .18;
@@ -87,7 +87,16 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function spiralScale(now) {
   if (reducedMotion.matches) return 1;
   const progress = clamp((now - game.start) / entranceDuration);
-  return 1 - (1 - progress) ** 3;
+  if (progress === 0 || progress === 1) return progress;
+  // Match the home icon's cubic-bezier(.22,1,.36,1) entrance.
+  let low = 0, high = 1;
+  for (let i = 0; i < 16; i++) {
+    const t = (low + high) / 2;
+    const x = 3 * (1 - t) ** 2 * t * .22 + 3 * (1 - t) * t ** 2 * .36 + t ** 3;
+    if (x < progress) low = t;
+    else high = t;
+  }
+  return 1 - (1 - (low + high) / 2) ** 3;
 }
 
 function screenFromHash() {
@@ -290,6 +299,7 @@ function advance(now) {
   while (game && previous < now) {
     const next = Math.min(now, game.deadline, previous + 1 / 240);
     angle += (next - previous) * game.speed * game.direction;
+    angle += (spiralScale(next) - spiralScale(previous)) * tau;
     previous = next;
     step(next);
   }
