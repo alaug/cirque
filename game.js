@@ -762,39 +762,39 @@ function targetSprite(color) {
   sprite.width = sprite.height = 132;
   const pen = sprite.getContext('2d');
   pen.translate(66, 66);
-  pen.scale(3, 3);
-  pen.fillStyle = color + '21';
-  pen.strokeStyle = color;
-  pen.lineWidth = 1.8;
-  pen.beginPath();
-  pen.arc(0, 0, 20, 0, tau);
-  pen.fill();
-  pen.stroke();
-  spokes(pen, 20, 0);
+  targetSpiralTransform(pen, sprite.width);
+  for (const arm of spiralArms) paintArm(pen, arm, color);
   sprites.set(color, sprite);
   return sprite;
 }
-function spokes(pen, r, burst) {
-  pen.lineWidth = Math.min(1.3, r / 8);
-  pen.lineCap = 'round';
-  pen.beginPath();
-  for (let i = 0; i < 16; i++) {
-    const shift = burst * (21 + i % 3 * 7);
-    pen.moveTo(shift, -r * .13);
-    pen.quadraticCurveTo(shift + r * .33, -r * .5, shift + r * .91, 0);
-    pen.rotate(tau / 16);
-  }
-  pen.stroke();
+function targetSpiralTransform(pen, size) {
+  pen.translate(-size / 2, -size / 2);
+  pen.scale(size / 568, size / 568);
+  pen.translate(-5, -14);
+  pen.lineWidth = 4.05;
+  pen.lineJoin = 'round';
 }
-function rosette(x, y, r, a, color, burst = 0) {
+function burstTargetArms(pen, r, burst, color) {
+  for (const [index, arm] of spiralArms.entries()) {
+    const tip = releaseTracks[index].at(-1);
+    const dx = tip.x - 284, dy = tip.y - 284;
+    const distance = Math.hypot(dx, dy);
+    const shift = burst * (21 + index % 3 * 7);
+    pen.save();
+    pen.translate(dx / distance * shift, dy / distance * shift);
+    targetSpiralTransform(pen, r * 2.2);
+    paintArm(pen, arm, color);
+    pen.restore();
+  }
+}
+function targetSpiral(x, y, r, a, color, burst = 0) {
   if (r <= 0) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(a);
   ctx.globalAlpha = 1 - burst;
   if (burst) {
-    ctx.strokeStyle = color;
-    spokes(ctx, r, burst);
+    burstTargetArms(ctx, r, burst, color);
   } else {
     const half = r * 1.1;
     ctx.drawImage(targetSprite(color), -half, -half, half * 2, half * 2);
@@ -837,7 +837,7 @@ function draw(now) {
     }
   }
   for (const t of game.targets) {
-    rosette(t.x * orbit, t.y * orbit, radius(t, now), (now - t.born) * 1.8, colors[t.color]);
+    targetSpiral(t.x * orbit, t.y * orbit, radius(t, now), (now - t.born) * 1.8, colors[t.color]);
   }
   for (const shot of game.shots) {
     drawProjectile(shot, now, spiralStops[0][1]);
@@ -845,7 +845,7 @@ function draw(now) {
   for (const b of game.bursts) {
     const age = (now - b.hit) / .55;
     const x = b.x * orbit, y = b.y * orbit;
-    rosette(x, y, b.r, (b.hit - b.born) * 1.8, colors[b.color], age);
+    targetSpiral(x, y, b.r, (b.hit - b.born) * 1.8, colors[b.color], age);
     ctx.fillStyle = colors[b.color];
     ctx.font = `bold 18px ${fontFamily}`;
     ctx.textAlign = 'center';

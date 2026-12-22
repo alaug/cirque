@@ -33,13 +33,13 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 * **Outer Guide:** The dashed outer circle remains fixed at full size throughout the game, including during the centerpiece entrance.
 * **Rotational Dynamics:** The primary central spiral operates at a default, slow clockwise rotational velocity during active play.
 
-## **3.2 Target Circles Lifecycle**
+## **3.2 Target Spirals Lifecycle**
 
-* **Spawning Bounds:** Circles spawn circumferentially around the central spiral pattern.  
-* **Scale-In Animation:** No target circles are visible at game start. The first six enter one by one after the centerpiece entrance, then normal spawning resumes. Each circle scales from an initial radius of 0px up to a maximum radius of 20px.
-* **Overlay Graphics:** Each circle spins into view while rendering an intrinsic radial pattern directly on top of its body.  
-* **Concurrency Cap:** Easy allows at most 15 target circles, Medium at most 11, and Hard at most 7, including targets that are visible or animating.
-* **Despawn Mechanism:** If unhit within their active window, circles animate outward by scaling down to 0px before unmounting from memory.
+* **Spawning Bounds:** Targets spawn circumferentially around the central spiral pattern.
+* **Scale-In Animation:** No targets are visible at game start. The first six enter one by one after the centerpiece entrance, then normal spawning resumes. Each target scales from an initial radius of 0px up to a maximum radius of 20px.
+* **Target Artwork:** Each target spins into view as a miniature of the icon's five sweeping spiral arms. All five arms use one solid color per target, retaining the existing Standard and Neon slot color patterns without gradients.
+* **Concurrency Cap:** Easy allows at most 15 targets, Medium at most 11, and Hard at most 7, including targets that are visible or animating.
+* **Despawn Mechanism:** If unhit within their active window, targets animate outward by scaling down to 0px before unmounting from memory.
 
 ## **3.3 Release Mechanic (Arm-to-Tip Transition)**
 
@@ -52,18 +52,18 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 
 ## **3.4 Collision & Scoring System**
 
-* **Hit Registration:** Occurs the instant the projectile's bounding box intersects with an active target circle boundary.  
+* **Hit Registration:** Occurs the instant the projectile's bounding box intersects with an active target's hit boundary.
 * **Visual Effects:**  
-  * The projectile and the target circle outline immediately fade to 0% opacity.  
-  * Internal radial lines on the targeted circle decouple and burst outward from its center point, fading smoothly.  
-* **Scoring Logic:** Point distribution follows an inverse scale proportional to circle size at the time of impact:  
-  * Smaller circle diameter \= Higher score payout (maximum reward at \~0–5px).  
-  * Larger circle diameter \= Lower score payout (baseline reward at \~16–20px).
+  * The projectile immediately fades to 0% opacity.
+  * The target's five solid-colored arms decouple and burst outward from its center point, fading smoothly.
+* **Scoring Logic:** Point distribution follows an inverse scale proportional to target size at the time of impact:
+  * Smaller target diameter \= Higher score payout (maximum reward at \~0–5px).
+  * Larger target diameter \= Lower score payout (baseline reward at \~16–20px).
 
 ## **3.5 Game Timer**
 
 * **Active Clock:** The game runs on a continuous countdown clock starting at 30 seconds.
-* **Target Hit Bonus:** Successful collision with any active target circle immediately adds 3 seconds to the current clock. Multiple hits add 3 seconds each; there is no cap.
+* **Target Hit Bonus:** Successful collision with any active target immediately adds 3 seconds to the current clock. Multiple hits add 3 seconds each; there is no cap.
 
 ## **3.6 In-Game Power-Ups**
 

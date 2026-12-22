@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8');
 const homeMarkup = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const styles = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+const iconMarkup = fs.readFileSync(path.join(__dirname, '..', 'cirque-spiral.svg'), 'utf8');
 
 function setup(saved = null) {
   const elements = new Map();
@@ -30,10 +31,22 @@ function setup(saved = null) {
   element('home-brand').getBoundingClientRect = () => ({ x: 100, y: 60, width: 200, height: 60 });
   element('home-nav').getBoundingClientRect = () => ({ x: 75, y: 160, width: 250, height: 180 });
   const lines = [];
-  const clips = [], alphas = [];
+  const clips = [], alphas = [], fills = [], strokes = [], images = [];
+  function drawingPen() {
+    return {
+      fills: [], strokes: [], gradients: 0,
+      save() {}, restore() {}, translate() {}, scale() {},
+      fill(path) { this.fills.push({ path, color: this.fillStyle }); },
+      stroke(path) { this.strokes.push({ path, color: this.strokeStyle }); },
+      createLinearGradient() { this.gradients++; return { addColorStop() {} }; }
+    };
+  }
   const pen = {
     setTransform() {}, clearRect() {}, save() {}, translate() {}, setLineDash() {},
-    beginPath() {}, arc() {}, stroke() {}, restore() {}, rotate() {}, scale() {}, rect() {}, fill() {},
+    beginPath() {}, arc() {}, restore() {}, rotate() {}, scale() {}, rect() {},
+    fill(path) { fills.push({ path, color: this.fillStyle }); },
+    stroke(path) { strokes.push({ path, color: this.strokeStyle }); },
+    drawImage(image, x, y, width, height) { images.push({ image, x, y, width, height }); },
     clip(rule) { clips.push(rule); },
     createLinearGradient() { return { addColorStop() {} }; },
     set globalAlpha(value) { alphas.push(value); },
@@ -54,10 +67,17 @@ function setup(saved = null) {
   const context = vm.createContext({
     document: {
       getElementById: element, querySelector: () => canvas, querySelectorAll: () => [],
-      createElement: () => ({}), documentElement: { classList: { toggle() {} } }
+      createElement: () => {
+        const pen = drawingPen();
+        return { getContext: () => pen };
+      },
+      documentElement: { classList: { toggle() {} } }
     },
     window: { addEventListener() {} }, getComputedStyle: () => ({ fontFamily: 'sans-serif' }),
-    localStorage: storage, DOMException, Path2D: class { moveTo() {} lineTo() {} closePath() {} },
+    localStorage: storage, DOMException, Path2D: class {
+      constructor(path) { this.path = path; }
+      moveTo() {} lineTo() {} closePath() {}
+    },
     ResizeObserver: class { observe() {} }, matchMedia: () => motion,
     performance: { now: () => clock.now }, requestAnimationFrame() {}, devicePixelRatio: 1,
     history: { state: null, replaceState(state) { this.state = state; } },
@@ -68,10 +88,13 @@ function setup(saved = null) {
   const orbit = vm.runInContext('orbit', context);
   if (game) game.next = Infinity;
   return {
-    game, clock, element, lines, orbit, storage, motion, clips, alphas,
+    game, clock, element, lines, orbit, storage, motion, clips, alphas, fills, strokes, images,
     advance: now => vm.runInContext(`advance(${now})`, context),
     spawn: now => vm.runInContext(`spawn(${now})`, context),
     draw: now => vm.runInContext(`draw(${now})`, context),
+    targetSprite: color => vm.runInContext(`targetSprite('${color}')`, context),
+    drawTarget: (color, burst) => vm.runInContext(`targetSpiral(0, 0, 20, 0, '${color}', ${burst})`, context),
+    palettes: () => Array.from(vm.runInContext('[palette, neon]', context), colors => Array.from(colors)),
     drawHome: now => vm.runInContext(`drawHomeSpirals(${now})`, context),
     updateHome: now => vm.runInContext(`updateHomeSpirals(${now})`, context),
     homeSpirals: () => Array.from(vm.runInContext('homeSpirals', context)),
@@ -105,6 +128,48 @@ test('home menu uses the reference Stats and Tutorial icons and shares the brand
   assert.match(styles, /#home\s*\{[^}]*width: max-content; max-width: 100%/);
   assert.match(styles, /nav\s*\{[^}]*width: 100%/);
   assert.match(styles, /#home button\s*\{[^}]*width: 100%/);
+});
+
+test('targets reuse all five icon arms as solid-colored cached spirals', () => {
+  const { targetSprite, drawTarget, palettes, images } = setup();
+  const iconArms = Array.from(iconMarkup.matchAll(/<path[^>]* d="([^"]+)"/g), match => match[1]);
+  assert.equal(iconArms.length, 5);
+  for (const color of [palettes()[0][0], palettes()[1][0]]) {
+    const sprite = targetSprite(color);
+    assert.equal(targetSprite(color), sprite);
+    assert.equal(sprite.width, 132);
+    const pen = sprite.getContext('2d');
+    assert.deepEqual(pen.fills.map(entry => entry.path.path), iconArms);
+    assert.deepEqual(pen.strokes.map(entry => entry.path.path), iconArms);
+    assert.ok(pen.fills.every(entry => entry.color === color));
+    assert.ok(pen.strokes.every(entry => entry.color === color));
+    assert.equal(pen.gradients, 0);
+    drawTarget(color, 0);
+    assert.equal(images.at(-1).image, sprite);
+    assert.equal(images.at(-1).width, 44);
+  }
+});
+
+test('a target burst separates the same five solid arms and retains its color', () => {
+  const { drawTarget, fills, strokes } = setup();
+  const color = '#4b62ff';
+  const iconArms = Array.from(iconMarkup.matchAll(/<path[^>]* d="([^"]+)"/g), match => match[1]);
+  strokes.length = 0;
+  drawTarget(color, .5);
+  assert.deepEqual(fills.map(entry => entry.path.path), iconArms);
+  assert.deepEqual(strokes.map(entry => entry.path.path), iconArms);
+  assert.ok(fills.every(entry => entry.color === color));
+  assert.ok(strokes.every(entry => entry.color === color));
+});
+
+test('target colors keep cycling by slot in both themes', () => {
+  const { game, spawn, palettes } = setup({ difficulty: 'Easy' });
+  for (let i = 0; i < 15; i++) spawn(0);
+  assert.deepEqual(palettes(), [
+    ['#6640ed', '#4b62ff', '#8636ee', '#c331db', '#f03895', '#ff7050', '#f73594', '#9835f1'],
+    ['#22eafa', '#398aff', '#af56ff', '#ff40ea', '#ff3487', '#ff9e4b', '#ff3487', '#af56ff']
+  ]);
+  for (const target of game.targets) assert.equal(target.color, target.slot % 8);
 });
 
 test('each hit adds three seconds to the current deadline', () => {
