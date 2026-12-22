@@ -6,6 +6,7 @@
   --soft: #f4f0ff;
   --line: #e3dbf9;
   --muted: #665a78;
+  --fire-accent: #9333ea;
   --button: linear-gradient(110deg,#794afa,#6734de);
   --font-family: Gotham, 'Avenir Next', 'Century Gothic', system-ui, sans-serif;
   font: 700 16px/1.45 var(--font-family);
@@ -19,6 +20,7 @@
   --soft: #241643;
   --line: #493379;
   --muted: #beb0d6;
+  --fire-accent: #d982ff;
   --button: linear-gradient(110deg,#9727fb,#5327ff);
 }
 body { margin: 0; background: var(--bg); overscroll-behavior: none; user-select: none; }
@@ -88,7 +90,10 @@ footer button:disabled:hover { filter: none; }
 footer button:disabled:active { transform: none; }
 .power-count { display: inline-block; min-width: 1.5em; margin-left: 4px; padding: 0 4px; border-radius: 6px; background: var(--soft); color: var(--accent); font-size: .75em; line-height: 1.5; font-variant-numeric: tabular-nums; }
 #fire, #explode { touch-action: none; -webkit-touch-callout: none; }
-#fire.charging, #explode.charging { color: white; background: #9333ea; box-shadow: 0 0 24px #9333ea80; }
+#fire { margin: 0 4px; color: white; background: #9333ea; border: 2px solid var(--fire-accent); border-radius: 12px; box-shadow: 0 3px 12px #9333ea55; font-size: clamp(18px,5vw,21px); }
+#fire.charging { color: var(--fire-accent); background: var(--bg); box-shadow: 0 0 24px #9333ea80; }
+#fire:focus-visible { outline: 2px solid var(--fire-accent); outline-offset: 3px; }
+#explode.charging { color: white; background: #9333ea; box-shadow: 0 0 24px #9333ea80; }
 #explode.charging .power-count { background: #ffffff30; color: white; }
 .game-over { text-align: center; padding-top: 60px; }
 .game-over h3 { font-size: 29px; margin: 0 0 20px; }

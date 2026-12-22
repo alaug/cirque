@@ -13,9 +13,14 @@ function setup(saved = null) {
   const elements = new Map();
   function element(id) {
     if (!elements.has(id)) {
+      const classes = new Set();
       elements.set(id, {
         id, hidden: id === 'over', children: [], textContent: '', attributes: {},
-        classList: { add() {}, remove() {}, toggle() {} },
+        classList: {
+          add(name) { classes.add(name); }, remove(name) { classes.delete(name); },
+          toggle(name, force) { if (force ?? !classes.has(name)) classes.add(name); else classes.delete(name); },
+          contains(name) { return classes.has(name); }
+        },
         setAttribute(name, value) { this.attributes[name] = value; }, focus() {},
         getBoundingClientRect: () => ({ x: 0, y: 0, width: 400, height: 400 })
       });
@@ -134,6 +139,20 @@ test('home brand and menu spacing include the extra 20 pixels', () => {
   assert.match(styles, /#home\s*\{[^}]*top: 20px;[^}]*gap: calc\(clamp\(28px,7dvh,60px\) \+ 20px\)/);
   assert.match(styles, /@media \(max-height: 510px\)\s*\{\s*#home\s*\{ top: 30px;[^}]*gap: calc\(4dvh \+ 20px\)/);
   assert.match(styles, /@media \(max-height: 360px\)\s*\{\s*#home\s*\{ top: 20px; gap: calc\(4dvh \+ 12px\); \}/);
+});
+
+test('Fire is visually primary at rest and reverses its colors only while charging', () => {
+  assert.match(styles, /#fire\s*\{[^}]*color: white; background: #9333ea;[^}]*border-radius: 12px/);
+  assert.match(styles, /#fire\.charging\s*\{ color: var\(--fire-accent\); background: var\(--bg\)/);
+  assert.match(styles, /#fire:focus-visible\s*\{ outline: 2px solid var\(--fire-accent\)/);
+  assert.match(styles, /#explode\.charging\s*\{ color: white; background: #9333ea/);
+  const { element, charge, release } = setup();
+  assert.equal(element('fire').classList.contains('charging'), false);
+  charge('fire');
+  assert.equal(element('fire').classList.contains('charging'), true);
+  assert.equal(element('explode').classList.contains('charging'), false);
+  release('fire', true);
+  assert.equal(element('fire').classList.contains('charging'), false);
 });
 
 test('targets reuse all five icon arms as solid-colored cached spirals', () => {
