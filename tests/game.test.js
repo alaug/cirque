@@ -5,6 +5,8 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8');
+const homeMarkup = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const styles = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
 
 function setup(saved = null) {
   const elements = new Map();
@@ -91,6 +93,19 @@ function setup(saved = null) {
     }
   };
 }
+
+test('home menu uses the reference Stats and Tutorial icons and shares the brand width', () => {
+  const stats = homeMarkup.match(/<button data-open="stats">([\s\S]*?)<\/button>/)[1];
+  const tutorial = homeMarkup.match(/<button data-open="tutorial">([\s\S]*?)<\/button>/)[1];
+  assert.deepEqual(Array.from(stats.matchAll(/<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)" rx="([^"]+)"\/>/g),
+    match => match.slice(1)), [['2', '12', '5', '10', '1.5'], ['9.5', '7', '5', '15', '1.5'], ['17', '2', '5', '20', '1.5']]);
+  assert.match(stats, /fill:currentColor;stroke:none/);
+  assert.match(tutorial, /m12 1 9 3\.5L12 8 3 4\.5Z/);
+  assert.match(tutorial, /transform="translate\(0 -2\)" fill="none" stroke="currentColor"/);
+  assert.match(styles, /#home\s*\{[^}]*width: max-content; max-width: 100%/);
+  assert.match(styles, /nav\s*\{[^}]*width: 100%/);
+  assert.match(styles, /#home button\s*\{[^}]*width: 100%/);
+});
 
 test('each hit adds three seconds to the current deadline', () => {
   const { game, element, advance, hitAt } = setup();

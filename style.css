@@ -34,7 +34,7 @@ main {
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 section { display: flex; flex-direction: column; align-items: center; }
-#home { align-self: start; gap: clamp(28px,7dvh,60px); padding: calc(max(10px,env(safe-area-inset-top)) + min(35vw,16dvh)) 12px max(10px,env(safe-area-inset-bottom)); }
+#home { align-self: start; width: max-content; max-width: 100%; gap: clamp(28px,7dvh,60px); padding: calc(max(10px,env(safe-area-inset-top)) + min(35vw,16dvh)) 12px max(10px,env(safe-area-inset-bottom)); }
 .brand { display: flex; align-items: center; gap: 14px; }
 #logo { width: 60px; height: 60px; }
 #home:not([hidden]) #logo { animation: logo-entrance .8s cubic-bezier(.22,1,.36,1) backwards; }
@@ -55,7 +55,7 @@ svg { width: 25px; height: 25px; stroke: currentColor; stroke-linecap: round; st
   height: clamp(52px,8dvh,68px); width: min(73vw,300px); font-size: 23px; font-weight: 700;
   box-shadow: 0 9px 22px #6e39e333;
 }
-nav { display: flex; flex-direction: column; gap: clamp(12px,2.4dvh,20px); width: min(250px,100vw - 80px); }
+nav { display: flex; flex-direction: column; gap: clamp(12px,2.4dvh,20px); width: 100%; }
 #home button {
   position: relative; display: flex; align-items: center; justify-content: center;
   width: 100%; height: clamp(48px,7.2dvh,60px); font-size: 20px; font-weight: 700;
