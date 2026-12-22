@@ -27,6 +27,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 ## **3.1 Board Layout & Central Radial Pattern**
 
 * **Layout Integrity:** Visual alignment, boundary constraints, and HUD positioning adhere to the game board reference specification.  
+* **HUD & Controls:** Time is at the upper left and Score at the upper right of the play field. The bottom row has three equal, independently separated sections: +Time, Fire, and Explode. Fire retains hold-to-charge and release-to-fire behavior; Explode is disabled until implemented.
 * **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg`. On each game start it grows from zero to full size with one clockwise entrance turn, matching the home icon's 0.8-second duration and easing, on top of its normal gameplay rotation. With reduced motion enabled it appears at full size immediately without the entrance turn. One arm is used for aiming and firing.
 * **Outer Guide:** The dashed outer circle remains fixed at full size throughout the game, including during the centerpiece entrance.
 * **Rotational Dynamics:** The primary central spiral operates at a default, slow clockwise rotational velocity during active play.
@@ -41,7 +42,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 
 ## **3.3 Release Mechanic (Arm-to-Tip Transition)**
 
-* **Hold Phase (Charge):** When the player presses and holds the primary release button, one arm in the central spiral animates from its inner end to its outer tip in solid purple (`#800080` / `#9333EA`).
+* **Hold Phase (Charge):** When the player presses and holds Fire, one arm in the central spiral animates from its inner end to its outer tip in solid purple (`#800080` / `#9333EA`).
 * **Release Phase (Morph):** Upon button release, the fully purple arm contracts from its interior root toward its outer tip, leaving approximately the last 15 CSS pixels as the projectile.
 * **Inertial Trajectory:** The curved tip launches along a linear vector defined by the tangential rotational velocity and directional angle of the spiral at the exact millisecond of release.
 * **Hub Regeneration:** Immediately following launch, a replacement arm interpolates back into the empty spiral slot.
@@ -63,7 +64,8 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 
 ## **3.6 In-Game Power-Ups**
 
-* **Reverse Power-Up:** Accessible on-screen interactive control that, when tapped, instantaneously reverses the central spiral's rotational direction (toggling between clockwise and counter-clockwise) while preserving current rotational speed.
+* **+Time Power-Up:** Each activation adds 10 seconds to the current clock, with no usage limit.
+* **Reverse Power-Up:** Press R to instantaneously reverse the central spiral's rotational direction (toggling between clockwise and counter-clockwise) while preserving current rotational speed.
 
 # **4\. Player Statistics (Stats) Requirements**
 
@@ -74,7 +76,7 @@ All player telemetry must be stored client-side via Web Storage (`localStorage` 
 | **High Score** | Lifetime peak score achieved in a single session | Integer |
 | **Games Played** | Cumulative total of started game sessions | Integer |
 | **Longest Game** | Peak single-session duration survived | Duration (MM:SS) |
-| **Games Without Power-Ups** | Total finished sessions completed without activating Reverse | Integer |
+| **Games Without Power-Ups** | Total finished sessions completed without activating +Time or Reverse | Integer |
 | **Games by Board Size** | Distribution of games categorized by board scale | Key-Value Map |
 | **Days Since Last Game** | Real-time delta between current date and prior game timestamp | Integer (Days) |
 
@@ -82,7 +84,7 @@ All player telemetry must be stored client-side via Web Storage (`localStorage` 
 
 A lightweight, non-intrusive onboarding module presenting concise instruction:
 
-* *"One arm of the spiral turns purple when you hold the button or Space. Release to fire its tip at a target. Hit targets to add time on the clock to keep playing."*
+* *"One arm of the spiral turns purple when you hold Fire or Space. Release to fire its tip at a target. Hit targets to add time on the clock to keep playing."*
 
 # **6\. "More" Menu Requirements**
 
@@ -120,5 +122,5 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
 | Medium | 0.95 | 0.78 | 9 | 2 |
 | Hard | 1.33 | 0.69 | 6 | 1.2 |
 
-Open [Cirque](../index.html) directly in a modern browser or serve the repository root as a static site. Hold the release button or Space to aim, then release to fire. Tap Reverse or press R to switch direction. The back arrow ends the game. Statistics group games by the starting target ring radius: Small below 160px, Medium from 160px to below 230px, and Large from 230px.
+Open [Cirque](../index.html) directly in a modern browser or serve the repository root as a static site. Hold Fire or Space to aim, then release to fire. Tap +Time to add 10 seconds; Explode is an inactive placeholder. Press R to switch direction. The back arrow ends the game. Statistics group games by the starting target ring radius: Small below 160px, Medium from 160px to below 230px, and Large from 230px.
 

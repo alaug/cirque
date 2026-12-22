@@ -35,8 +35,9 @@
         </div>
         <div id="board"></div>
         <footer>
-          <button id="reverse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M21 20v-6h-6M3 10a9.3 9.3 0 0 1 17-3M21 14a9.3 9.3 0 0 1-17 3"/></svg>Reverse</button>
-          <button class="primary" id="fire">Hold &amp; release</button>
+          <button id="add-time">+Time</button>
+          <button id="fire">Fire</button>
+          <button id="explode" disabled>Explode</button>
         </footer>
       </div>
       <div class="screen-content game-over" id="over" hidden>
@@ -75,12 +76,12 @@
           <button class="tab" id="tips-tab" role="tab" aria-selected="false" aria-controls="tips" tabindex="-1">tips</button>
         </div>
         <div class="tab-panel" id="basics" role="tabpanel" aria-labelledby="basics-tab">
-          <p>One arm of the spiral turns purple when you hold the button or Space. Release to fire its tip at a target. Hit targets to add time on the clock to keep playing.</p>
+          <p>One arm of the spiral turns purple when you hold Fire or Space. Release to fire its tip at a target. Hit targets to add time on the clock to keep playing.</p>
           <p>Aim along the dotted line. Smaller targets earn more points. Each hit resets the clock to 30 seconds.</p>
           <button class="primary" id="try">Play</button>
         </div>
         <div class="tab-panel" id="tips" role="tabpanel" aria-labelledby="tips-tab" hidden>
-          <p>Tap Reverse or press R to change direction.</p>
+          <p>Tap +Time to add 10 seconds to the clock. Press R to change direction.</p>
           <p>Targets shrink before disappearing. Aim for a smaller target to earn more points.</p>
         </div>
       </div>

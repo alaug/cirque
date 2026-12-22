@@ -64,7 +64,7 @@ nav { display: flex; flex-direction: column; gap: clamp(12px,2.4dvh,20px); width
 #home .primary { color: white; background: var(--button); border: 0; box-shadow: 0 3px 7px #6e39e340; }
 nav svg { position: absolute; left: 22px; color: var(--accent); }
 nav .primary svg { color: inherit; }
-#reverse, .games a { display: grid; justify-items: center; gap: 8px; color: var(--ink); font-size: 14px; min-width: 0; padding: 0; text-decoration: none; }
+.games a { display: grid; justify-items: center; gap: 8px; color: var(--ink); font-size: 14px; min-width: 0; padding: 0; text-decoration: none; }
 .screen { width: 100%; max-width: 500px; height: 100%; min-height: 0; align-items: stretch; }
 .screen-header { flex: none; display: flex; align-items: center; gap: 15px; padding: max(15px,env(safe-area-inset-top)) 20px 15px; border-bottom: 1px solid var(--line); }
 .screen-header h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: 0; color: var(--ink); }
@@ -74,16 +74,17 @@ nav .primary svg { color: inherit; }
 .screen-content { padding: 20px; overflow: auto; touch-action: pan-y; flex: 1; min-height: 0; }
 #game { max-width: 650px; touch-action: none; }
 #game-content { display: grid; grid-template-rows: auto minmax(0,1fr) auto; padding: 0 20px max(12px,env(safe-area-inset-bottom)); overflow: hidden; }
-.game-hud { display: flex; width: 100%; max-width: 410px; margin: 0 auto; align-items: center; justify-content: space-around; padding: 16px 0 4px; text-align: center; }
-.game-hud div { min-width: 28%; color: var(--ink); text-transform: uppercase; font-size: 13px; letter-spacing: .1em; font-weight: 700; }
+.game-hud { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 16px 0 4px; text-align: center; }
+.game-hud div { min-width: 72px; color: var(--ink); text-transform: uppercase; font-size: 13px; letter-spacing: .1em; font-weight: 700; }
 strong { display: block; font-size: 34px; line-height: 1.2; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 #time.urgent { color: #ee4266; }
 #board { width: min(100%,620px); height: 100%; min-height: 0; justify-self: center; }
-footer { display: flex; width: 100%; max-width: 410px; margin: 0 auto; align-items: center; justify-content: space-around; text-align: center; padding-top: 8px; }
-#reverse { gap: 3px; padding: 6px; }
-#reverse svg { color: var(--accent); }
-#fire { width: 65%; font-size: 18px; touch-action: none; -webkit-touch-callout: none; }
-#fire.charging { background: #9333ea; box-shadow: 0 0 24px #9333ea80; }
+footer { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); width: 100%; align-items: center; text-align: center; padding-top: 8px; border-top: 1px solid var(--line); }
+footer button { min-width: 0; padding: 0 4px; color: var(--ink); font-size: 18px; }
+footer button + button { border-left: 1px solid var(--line); }
+footer button:disabled { color: var(--muted); opacity: .5; cursor: default; transform: none; filter: none; }
+#fire { touch-action: none; -webkit-touch-callout: none; }
+#fire.charging { color: white; background: #9333ea; box-shadow: 0 0 24px #9333ea80; }
 .game-over { text-align: center; padding-top: 60px; }
 .game-over h3 { font-size: 29px; margin: 0 0 20px; }
 .game-over .primary { margin: 24px auto 8px; }
@@ -118,13 +119,6 @@ aside { position: fixed; bottom: 0; text-align: center; width: 100%; font-size: 
   .stats-container { gap: 12px; }
   .stat-card { padding-top: 15px; padding-bottom: 15px; }
   .tabs { margin-bottom: 12px; }
-}
-@media (max-height: 510px) and (min-width: 500px) {
-  #game-content { grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: minmax(0,1fr) minmax(0,1fr); padding: 0 20px max(8px,env(safe-area-inset-bottom)); }
-  #board { grid-column: 1; grid-row: 1 / 3; }
-  .game-hud { grid-column: 2; align-self: end; padding: 0; }
-  footer { grid-column: 2; flex-direction: column; gap: 8px; align-self: start; }
-  #fire { width: 100%; }
 }
 @media (max-height: 510px) {
   #home { align-self: center; gap: 4dvh; padding-top: max(10px,env(safe-area-inset-top)); }

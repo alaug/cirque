@@ -210,7 +210,7 @@ function start() {
   const now = previous = performance.now() / 1000;
   game = {
     ...profiles[data.difficulty], start: now, deadline: now + 30, direction: 1,
-    reversed: false, score: 0, targets: [], shots: [], bursts: [], offset: Math.random() * tau,
+    usedPowerUp: false, score: 0, targets: [], shots: [], bursts: [], offset: Math.random() * tau,
     ready: now, input: null, release: null, next: now + entranceDuration, initialSpawns: 6
   };
   resize();
@@ -226,7 +226,7 @@ function start() {
 function finish(now, timeout) {
   const elapsed = now - game.start;
   data.longest = Math.max(data.longest, elapsed);
-  if (!game.reversed) data.plain++;
+  if (!game.usedPowerUp) data.plain++;
   data.last = Date.now();
   save();
   $('result').textContent = `${game.score} ${game.score === 1 ? 'point' : 'points'}`;
@@ -314,9 +314,16 @@ function reverse() {
   advance(performance.now() / 1000);
   if (!game) return;
   game.direction *= -1;
-  game.reversed = true;
+  game.usedPowerUp = true;
 }
-$('reverse').onclick = reverse;
+$('add-time').onclick = () => {
+  const now = performance.now() / 1000;
+  advance(now);
+  if (!game) return;
+  game.deadline += 10;
+  game.usedPowerUp = true;
+  advance(now);
+};
 function charge(input) {
   const now = performance.now() / 1000;
   advance(now);
