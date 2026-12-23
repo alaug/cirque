@@ -78,6 +78,7 @@ const targetColors = () => data.theme === 'Neon' ? neon : palette;
 const clamp = n => Math.max(0, Math.min(1, n));
 const cos = Math.cos, sin = Math.sin;
 const entranceDuration = .8;
+const ringSpeed = .105;
 const targetStagger = .15;
 const targetEntranceDuration = 1.1;
 const targetEntranceTurn = 1.8 * targetEntranceDuration;
@@ -293,6 +294,13 @@ function radius(t, now) {
 function targetAngle(t, now) {
   return targetProgress(t, now) * targetEntranceTurn;
 }
+function ringAngle(now) {
+  return Math.max(0, now - (game.start + entranceDuration)) * ringSpeed;
+}
+function targetPosition(t, now) {
+  const a = ringAngle(now), x = t.x * orbit, y = t.y * orbit;
+  return { x: x * cos(a) - y * sin(a), y: x * sin(a) + y * cos(a) };
+}
 function points(diameter) {
   return Math.round(10 - 9 * clamp((diameter - 5) / 15));
 }
@@ -317,8 +325,9 @@ function step(now) {
     if (Math.hypot(p.x, p.y) > orbit + 32) return false;
     for (const t of g.targets) {
       const r = radius(t, now);
-      const dx = Math.max(0, Math.abs(p.x - t.x * orbit) - 5 * scale);
-      const dy = Math.max(0, Math.abs(p.y - t.y * orbit) - 5 * scale);
+      const target = targetPosition(t, now);
+      const dx = Math.max(0, Math.abs(p.x - target.x) - 5 * scale);
+      const dy = Math.max(0, Math.abs(p.y - target.y) - 5 * scale);
       if (!r || dx * dx + dy * dy > r * r) continue;
       const reward = points(2 * r);
       g.score += reward;
@@ -826,8 +835,12 @@ function draw(now) {
   ctx.save();
   ctx.translate(cx, cy);
   const entrance = spiralScale(now);
+  const ring = ringAngle(now);
+  ctx.save();
+  if (ring) ctx.rotate(ring);
   ctx.setLineDash([2, 6]);
   circle(0, 0, orbit, dark ? '#56407a' : '#d6c9f7', 1.4);
+  ctx.restore();
   ctx.setLineDash([]);
   if (dark) {
     ctx.shadowBlur = 8;
@@ -850,14 +863,15 @@ function draw(now) {
     }
   }
   for (const t of game.targets) {
-    targetSpiral(t.x * orbit, t.y * orbit, radius(t, now), targetAngle(t, now), colors[t.color]);
+    const target = targetPosition(t, now);
+    targetSpiral(target.x, target.y, radius(t, now), targetAngle(t, now), colors[t.color]);
   }
   for (const shot of game.shots) {
     drawProjectile(shot, now, spiralStops[0][1]);
   }
   for (const b of game.bursts) {
     const age = (now - b.hit) / .55;
-    const x = b.x * orbit, y = b.y * orbit;
+    const { x, y } = targetPosition(b, b.hit);
     targetSpiral(x, y, b.r, targetAngle(b, b.hit), colors[b.color], age);
     ctx.fillStyle = colors[b.color];
     ctx.font = `bold 18px ${fontFamily}`;

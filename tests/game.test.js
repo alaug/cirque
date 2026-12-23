@@ -39,7 +39,7 @@ function setup(saved = null) {
   element('home-brand').getBoundingClientRect = () => ({ x: 100, y: 60, width: 200, height: 60 });
   element('home-nav').getBoundingClientRect = () => ({ x: 75, y: 160, width: 250, height: 180 });
   const lines = [];
-  const clips = [], alphas = [], fills = [], strokes = [], images = [], rotations = [], scales = [], gradients = [];
+  const clips = [], alphas = [], fills = [], strokes = [], images = [], rotations = [], scales = [], gradients = [], translates = [];
   function drawingPen() {
     return {
       fills: [], strokes: [], gradients: 0,
@@ -50,8 +50,9 @@ function setup(saved = null) {
     };
   }
   const pen = {
-    setTransform() {}, clearRect() {}, save() {}, translate() {}, setLineDash() {},
+    setTransform() {}, clearRect() {}, save() {}, setLineDash() {},
     beginPath() {}, arc() {}, restore() {}, rect() {},
+    translate(x, y) { translates.push({ x, y }); },
     rotate(angle) { rotations.push(angle); },
     scale(x, y) { scales.push({ x, y }); },
     fill(path) { fills.push({ path, color: this.fillStyle }); },
@@ -99,9 +100,14 @@ function setup(saved = null) {
   const orbit = vm.runInContext('orbit', context);
   if (game) game.next = Infinity;
   return {
-    game, clock, element, lines, orbit, storage, motion, clips, alphas, fills, strokes, images, rotations, scales, gradients,
+    game, clock, element, lines, orbit, storage, motion, clips, alphas, fills, strokes, images, rotations, scales, gradients, translates,
     advance: now => vm.runInContext(`advance(${now})`, context),
     angle: () => vm.runInContext('angle', context),
+    ringAngle: now => vm.runInContext(`ringAngle(${now})`, context),
+    targetPosition: (target, now) => {
+      context.testTarget = target;
+      return vm.runInContext(`targetPosition(testTarget, ${now})`, context);
+    },
     reverse: () => vm.runInContext('reverse()', context),
     spawn: now => vm.runInContext(`spawn(${now})`, context),
     draw: now => vm.runInContext(`draw(${now})`, context),
@@ -125,7 +131,7 @@ function setup(saved = null) {
     release: (input, cancel = false) => vm.runInContext(`release('${input}', ${cancel})`, context),
     hitAt(now) {
       game.targets.push({ slot: 0, born: now - .5, x: 1, y: 0, color: 0 });
-      game.shots.push({ radius: orbit, angle: 0, speed: 0, launch: now });
+      game.shots.push({ radius: orbit, angle: vm.runInContext(`ringAngle(${now})`, context), speed: 0, launch: now });
     }
   };
 }
@@ -153,8 +159,8 @@ test('the main spiral completes its entrance turn and then stays still in every 
       assert.equal(angle(), settled);
       rotations.length = 0;
       draw(now);
-      assert.ok(rotations.includes(settled));
-      assert.ok(rotations.every(rotation => rotation === settled));
+      assert.equal(rotations.at(-1), settled);
+      assert.ok(Math.abs(rotations[0] - (now - .8) * .105) < .00001);
     }
     assert.equal(game.direction, 1);
   }
@@ -198,7 +204,7 @@ test('reduced motion and retries keep the main spiral still after it appears', (
   assert.equal(angle(), 0);
   draw(1.5);
   assert.ok(scales.some(scale => scale.x === 1 && scale.y === 1));
-  assert.ok(rotations.every(rotation => rotation === 0));
+  assert.equal(rotations.at(-1), 0);
 
   motion.matches = false;
   clock.now = 2000;
@@ -210,6 +216,80 @@ test('reduced motion and retries keep the main spiral still after it appears', (
   assert.equal(angle(), Math.PI * 2);
   advance(3);
   assert.equal(angle(), Math.PI * 2);
+});
+
+test('the outer guide starts rotating clockwise after entrance and resets for each game', () => {
+  const { clock, start, advance, draw, ringAngle, rotations } = setup();
+  for (const now of [0, .4, .8]) {
+    rotations.length = 0;
+    advance(now);
+    draw(now);
+    assert.equal(ringAngle(now), 0);
+    assert.equal(rotations.length, now === 0 ? 0 : 1);
+  }
+  advance(1.8);
+  rotations.length = 0;
+  draw(1.8);
+  assert.ok(Math.abs(ringAngle(1.8) - .105) < .00001);
+  assert.ok(Math.abs(rotations[0] - .105) < .00001);
+  assert.ok(Math.abs(ringAngle(2.8) - .21) < .00001);
+  assert.ok(Math.abs(ringAngle(10.8) - .15 * 10 * .7) < .00001);
+
+  clock.now = 5000;
+  start();
+  assert.equal(ringAngle(5), 0);
+  assert.equal(ringAngle(5.8), 0);
+  assert.ok(Math.abs(ringAngle(6.8) - .105) < .00001);
+});
+
+test('targets move together around the outer guide without spinning their artwork at full size', () => {
+  const { game, orbit, advance, draw, targetPosition, rotations, translates } = setup();
+  const targets = [
+    { slot: 0, born: 0, x: 1, y: 0, color: 0 },
+    { slot: 1, born: 0, x: 0, y: 1, color: 1 }
+  ];
+  game.targets.push(...targets);
+  advance(.8);
+  assert.deepEqual({ ...targetPosition(targets[0], .8) }, { x: orbit, y: 0 });
+  assert.deepEqual({ ...targetPosition(targets[1], .8) }, { x: 0, y: orbit });
+  for (const now of [1.8, 2.8]) {
+    const a = (now - .8) * .105;
+    const expected = [
+      { x: orbit * Math.cos(a), y: orbit * Math.sin(a) },
+      { x: -orbit * Math.sin(a), y: orbit * Math.cos(a) }
+    ];
+    rotations.length = translates.length = 0;
+    draw(now);
+    for (const [index, target] of targets.entries()) {
+      const position = targetPosition(target, now);
+      assert.ok(Math.abs(position.x - expected[index].x) < .00001);
+      assert.ok(Math.abs(position.y - expected[index].y) < .00001);
+      assert.ok(translates.some(p => Math.abs(p.x - position.x) < .00001 && Math.abs(p.y - position.y) < .00001));
+    }
+    assert.ok(rotations.slice(-2).every(rotation => Math.abs(rotation - 1.98) < .00001));
+  }
+});
+
+test('collisions follow moving targets and bursts stay at the impact position', () => {
+  const { game, orbit, advance, draw, ringAngle, targetPosition, translates } = setup();
+  const target = { slot: 0, born: 0, x: 1, y: 0, color: 0 };
+  game.targets.push(target);
+  game.shots.push({ radius: orbit, angle: 0, speed: 0, launch: 2.5, armIndex: 0, rotation: 0, size: 100, tip: .9 });
+  advance(2.5);
+  assert.equal(game.score, 0);
+  assert.equal(game.targets.length, 1);
+
+  game.shots.push({ radius: orbit, angle: ringAngle(3), speed: 0, launch: 3 });
+  advance(3);
+  assert.ok(game.score > 0);
+  assert.equal(game.targets.length, 0);
+  assert.equal(game.bursts.length, 1);
+  const impact = targetPosition(target, 3);
+  for (const now of [3.1, 3.3]) {
+    translates.length = 0;
+    draw(now);
+    assert.ok(translates.some(p => Math.abs(p.x - impact.x) < .00001 && Math.abs(p.y - impact.y) < .00001));
+  }
 });
 
 test('home menu uses the reference Stats and Tutorial icons and shares the brand width', () => {
