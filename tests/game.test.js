@@ -22,7 +22,8 @@ function setup(saved = null) {
           toggle(name, force) { if (force ?? !classes.has(name)) classes.add(name); else classes.delete(name); },
           contains(name) { return classes.has(name); }
         },
-        setAttribute(name, value) { this.attributes[name] = value; }, focus() {},
+        setAttribute(name, value) { this.attributes[name] = value; },
+        getAttribute(name) { return this.attributes[name] ?? null; }, focus() {},
         setPointerCapture(pointerId) { this.pointerId = pointerId; },
         getBoundingClientRect: () => ({ x: 0, y: 0, width: 400, height: 400 })
       });
@@ -37,6 +38,7 @@ function setup(saved = null) {
     });
   }
   element('home').querySelector = selector => element(selector === '.brand' ? 'home-brand' : 'home-nav');
+  element('logo').setAttribute('src', 'cirque-spiral.svg');
   element('home-brand').getBoundingClientRect = () => ({ x: 100, y: 60, width: 200, height: 60 });
   element('home-nav').getBoundingClientRect = () => ({ x: 75, y: 160, width: 250, height: 180 });
   const lines = [];
@@ -334,6 +336,22 @@ test('home brand and menu spacing include the extra 20 pixels', () => {
   assert.match(styles, /#home\s*\{[^}]*top: 20px;[^}]*gap: calc\(clamp\(28px,7dvh,60px\) \+ 20px\)/);
   assert.match(styles, /@media \(max-height: 510px\)\s*\{\s*#home\s*\{ top: 30px;[^}]*gap: calc\(4dvh \+ 20px\)/);
   assert.match(styles, /@media \(max-height: 360px\)\s*\{\s*#home\s*\{ top: 20px; gap: calc\(4dvh \+ 12px\); \}/);
+});
+
+test('the home logo follows the selected and saved theme while keeping its visual size', () => {
+  assert.match(homeMarkup, /<div class="brand-icon"><img id="logo" src="cirque-spiral\.svg" alt=""><\/div>/);
+  assert.match(styles, /\.brand-icon\s*\{[^}]*flex: none; width: 60px; height: 60px/);
+  assert.match(styles, /:root\.neon #logo\s*\{ width: 180%; height: 180%; \}/);
+  assert.match(styles, /@media \(max-height: 510px\)\s*\{\s*#home\s*\{[^}]*\}\s*\.brand-icon\s*\{ width: 48px; height: 48px; \}/);
+  const { element, storage } = setup();
+  assert.equal(element('logo').getAttribute('src'), 'cirque-spiral.svg');
+  element('theme-Neon').onclick();
+  assert.equal(element('logo').getAttribute('src'), 'cirque-spiral-neon-icon.svg');
+  assert.equal(JSON.parse(storage.value).theme, 'Neon');
+  assert.equal(setup(JSON.parse(storage.value)).element('logo').getAttribute('src'), 'cirque-spiral-neon-icon.svg');
+  element('theme-Standard').onclick();
+  assert.equal(element('logo').getAttribute('src'), 'cirque-spiral.svg');
+  assert.equal(JSON.parse(storage.value).theme, 'Standard');
 });
 
 test('Fire is visually primary at rest and reverses its colors only while charging', () => {

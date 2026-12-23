@@ -34,6 +34,8 @@ function save() {
 function settings() {
   spiral.width = 0;
   document.documentElement.classList.toggle('neon', data.theme === 'Neon');
+  const logo = $('logo'), logoSource = data.theme === 'Neon' ? 'cirque-spiral-neon-icon.svg' : 'cirque-spiral.svg';
+  if (logo.getAttribute('src') !== logoSource) logo.setAttribute('src', logoSource);
   for (const key of ['theme', 'difficulty']) {
     for (const button of $(key).children) {
       button.setAttribute('aria-pressed', data[key] === button.textContent);
