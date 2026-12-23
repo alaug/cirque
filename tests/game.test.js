@@ -22,6 +22,7 @@ function setup(saved = null) {
           contains(name) { return classes.has(name); }
         },
         setAttribute(name, value) { this.attributes[name] = value; }, focus() {},
+        setPointerCapture(pointerId) { this.pointerId = pointerId; },
         getBoundingClientRect: () => ({ x: 0, y: 0, width: 400, height: 400 })
       });
     }
@@ -239,6 +240,47 @@ test('Fire is visually primary at rest and reverses its colors only while chargi
   assert.equal(element('explode').classList.contains('charging'), false);
   release('fire', true);
   assert.equal(element('fire').classList.contains('charging'), false);
+});
+
+test('all game footer buttons and their labels suppress text selection and touch callouts', () => {
+  assert.match(homeMarkup, /<footer>[\s\S]*?<button id="add-time"[\s\S]*?<button id="fire">Fire<\/button>[\s\S]*?<button id="explode"[\s\S]*?<\/footer>/);
+  assert.match(styles, /footer button\s*\{[^}]*touch-action: none;/);
+  assert.match(styles, /footer button, footer button \*\s*\{[^}]*-webkit-user-select: none; user-select: none; -webkit-touch-callout: none;/);
+});
+
+test('holding game controls suppresses context menus without changing their button behavior', () => {
+  const { game, clock, element } = setup();
+  for (const id of ['add-time', 'fire', 'explode']) {
+    const button = element(id);
+    let prevented = false;
+    button.oncontextmenu({ preventDefault() { prevented = true; } });
+    assert.equal(prevented, true, id);
+  }
+
+  const addTime = element('add-time');
+  assert.equal(addTime.onpointerdown, undefined);
+  addTime.onclick();
+  assert.equal(game.powerUps.addTime, 4);
+  assert.equal(game.deadline, 40);
+
+  for (const [id, exploding] of [['fire', false], ['explode', true]]) {
+    const button = element(id);
+    clock.now += 1000;
+    button.onpointerdown({ button: 0, pointerId: 1 });
+    assert.equal(button.pointerId, 1);
+    assert.equal(game.input, 1);
+    assert.equal(game.exploding, exploding);
+    button.onpointercancel({ pointerId: 1 });
+    assert.equal(game.input, null);
+    assert.equal(game.powerUps.explode, 5);
+    assert.equal(game.shots.length, 0);
+  }
+
+  clock.now += 1000;
+  element('explode').onpointerdown({ button: 0, pointerId: 2 });
+  element('explode').onpointerup({ pointerId: 2 });
+  assert.equal(game.powerUps.explode, 4);
+  assert.equal(game.shots.length, 5);
 });
 
 test('targets reuse all five icon arms as solid-colored cached spirals', () => {

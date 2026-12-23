@@ -404,6 +404,9 @@ function release(input, cancel = false) {
   game.ready = launch + regrowDuration;
 }
 const fire = $('fire');
+for (const button of [$('add-time'), fire, $('explode')]) {
+  button.oncontextmenu = e => e.preventDefault();
+}
 for (const button of [fire, $('explode')]) {
   button.onpointerdown = e => {
     if (e.button !== 0) return;
@@ -412,7 +415,6 @@ for (const button of [fire, $('explode')]) {
   };
   button.onpointerup = e => release(e.pointerId);
   button.onpointercancel = button.onlostpointercapture = e => release(e.pointerId, true);
-  button.oncontextmenu = e => e.preventDefault();
 }
 window.addEventListener('blur', () => {
   if (game && game.input !== null) release(game.input, true);
