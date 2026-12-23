@@ -78,6 +78,8 @@ const clamp = n => Math.max(0, Math.min(1, n));
 const cos = Math.cos, sin = Math.sin;
 const entranceDuration = .8;
 const targetStagger = .15;
+const targetEntranceDuration = 1.1;
+const targetEntranceTurn = 1.8 * targetEntranceDuration;
 const chargeDuration = .3;
 const releaseDuration = .18;
 const regrowDuration = .22;
@@ -280,9 +282,15 @@ $('exit').onclick = () => {
   goHome();
 };
 
-function radius(t, now) {
+function targetProgress(t, now) {
   const age = now - t.born;
-  return 20 * scale * clamp(Math.min(age / 1.1, (game.life - age) / game.shrink));
+  return clamp(Math.min(age / targetEntranceDuration, (game.life - age) / game.shrink));
+}
+function radius(t, now) {
+  return 20 * scale * targetProgress(t, now);
+}
+function targetAngle(t, now) {
+  return targetProgress(t, now) * targetEntranceTurn;
 }
 function points(diameter) {
   return Math.round(10 - 9 * clamp((diameter - 5) / 15));
@@ -840,7 +848,7 @@ function draw(now) {
     }
   }
   for (const t of game.targets) {
-    targetSpiral(t.x * orbit, t.y * orbit, radius(t, now), (now - t.born) * 1.8, colors[t.color]);
+    targetSpiral(t.x * orbit, t.y * orbit, radius(t, now), targetAngle(t, now), colors[t.color]);
   }
   for (const shot of game.shots) {
     drawProjectile(shot, now, spiralStops[0][1]);
@@ -848,7 +856,7 @@ function draw(now) {
   for (const b of game.bursts) {
     const age = (now - b.hit) / .55;
     const x = b.x * orbit, y = b.y * orbit;
-    targetSpiral(x, y, b.r, (b.hit - b.born) * 1.8, colors[b.color], age);
+    targetSpiral(x, y, b.r, targetAngle(b, b.hit), colors[b.color], age);
     ctx.fillStyle = colors[b.color];
     ctx.font = `bold 18px ${fontFamily}`;
     ctx.textAlign = 'center';

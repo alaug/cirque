@@ -55,6 +55,7 @@ function setup(saved = null) {
     fill(path) { fills.push({ path, color: this.fillStyle }); },
     stroke(path) { strokes.push({ path, color: this.strokeStyle }); },
     drawImage(image, x, y, width, height) { images.push({ image, x, y, width, height }); },
+    fillText() {},
     clip(rule) { clips.push(rule); },
     createLinearGradient() { return { addColorStop() {} }; },
     set globalAlpha(value) { alphas.push(value); },
@@ -300,6 +301,62 @@ test('targets reuse all five icon arms as solid-colored cached spirals', () => {
     drawTarget(color, 0);
     assert.equal(images.at(-1).image, sprite);
     assert.equal(images.at(-1).width, 44);
+  }
+});
+
+test('targets spin clockwise in, stay still at full size, and spin counterclockwise out in every difficulty', () => {
+  for (const difficulty of ['Easy', 'Medium', 'Hard']) {
+    const { game, advance, draw, rotations, images, targetSprite, palettes } = setup({ difficulty });
+    const born = 1;
+    const sprite = targetSprite(palettes()[0][0]);
+    game.targets.push({ slot: 0, born, x: 1, y: 0, color: 0 });
+    advance(born);
+    function frame(age) {
+      rotations.length = images.length = 0;
+      draw(born + age);
+      return { angle: rotations.at(-1), size: images.find(image => image.image === sprite)?.width };
+    }
+    function close(actual, expected) {
+      assert.ok(Math.abs(actual - expected) < .00001, `${difficulty}: ${actual} != ${expected}`);
+    }
+
+    assert.equal(frame(0).size, undefined);
+    const early = frame(.55);
+    close(early.angle, .99);
+    close(early.size, 22);
+    const full = frame(1.1);
+    close(full.angle, 1.98);
+    close(full.size, 44);
+    for (const age of [2, game.life - game.shrink]) {
+      const held = frame(age);
+      close(held.angle, full.angle);
+      close(held.size, full.size);
+    }
+    const shrinking = frame(game.life - game.shrink / 2);
+    close(shrinking.angle, .99);
+    close(shrinking.size, 22);
+    const late = frame(game.life - game.shrink / 4);
+    close(late.angle, .495);
+    close(late.size, 11);
+    assert.equal(frame(game.life).size, undefined);
+    advance(born + game.life);
+    assert.equal(game.targets.length, 0);
+  }
+});
+
+test('hit target bursts retain the orientation at impact during entrance, full size, and exit', () => {
+  for (const [age, expected] of [[.5, .9], [2, 1.98], [8, .99]]) {
+    const { game, advance, draw, rotations, hitAt } = setup();
+    const hit = 1 + age;
+    hitAt(hit);
+    game.targets[0].born = 1;
+    advance(hit);
+    assert.equal(game.bursts.length, 1);
+    for (const elapsed of [.1, .2, .3]) {
+      rotations.length = 0;
+      draw(hit + elapsed);
+      assert.ok(Math.abs(rotations.at(-1) - expected) < .00001);
+    }
   }
 });
 

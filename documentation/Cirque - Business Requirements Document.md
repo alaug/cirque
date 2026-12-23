@@ -31,15 +31,15 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 * **HUD & Controls:** Time is at the upper left and Score at the upper right of the play field. The bottom row has three equal, independently separated sections: +Time, Fire, and Explode. Fire is the primary action: it has a solid purple fill with white text at rest and reverses to the theme background with purple text while charging. Explode keeps its own charged appearance. Fire charges and fires one arm; Explode charges and fires all five. Both use hold-to-charge and release-to-fire behavior. Footer labels and counts cannot be selected or opened in a copy menu when held; +Time activates once per click, not repeatedly while held.
 * **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg`. On each game start it grows from zero to full size with one clockwise entrance turn, matching the home icon's 0.8-second duration and easing, then stays still. With reduced motion enabled it appears at full size immediately without the entrance turn. All five arms take turns aiming and firing in sequence, wrapping back to the first after the fifth.
 * **Outer Guide:** The dashed outer circle remains fixed at full size throughout the game, including during the centerpiece entrance.
-* **Rotational Dynamics:** The primary central spiral does not rotate during active play after its entrance; only the surrounding targets keep spinning.
+* **Rotational Dynamics:** The primary central spiral does not rotate during active play after its entrance; surrounding targets rotate only while entering and exiting.
 
 ## **3.2 Target Spirals Lifecycle**
 
 * **Spawning Bounds:** Targets spawn circumferentially around the central spiral pattern.
-* **Scale-In Animation:** No targets are visible at game start. The first six enter one by one after the centerpiece entrance, then normal spawning resumes. Each target scales from an initial radius of 0px up to a maximum radius of 20px.
-* **Target Artwork:** Each target spins into view as a miniature of the icon's five sweeping spiral arms. All five arms use one solid color per target, retaining the existing Standard and Neon slot color patterns without gradients.
+* **Scale-In Animation:** No targets are visible at game start. The first six enter one by one after the centerpiece entrance, then normal spawning resumes. Each target scales from an initial radius of 0px up to a maximum radius of 20px over 1.1 seconds, then holds at full size.
+* **Target Artwork:** Each target spins clockwise into view as a miniature of the icon's five sweeping spiral arms and remains still at full size. All five arms use one solid color per target, retaining the existing Standard and Neon slot color patterns without gradients.
 * **Concurrency Cap:** Easy allows at most 15 targets, Medium at most 11, and Hard at most 7, including targets that are visible or animating.
-* **Despawn Mechanism:** If unhit within their active window, targets animate outward by scaling down to 0px before unmounting from memory.
+* **Despawn Mechanism:** If unhit within their active window, targets shrink to 0px and reverse their entrance spin counterclockwise over the difficulty's final-shrink window before unmounting from memory.
 
 ## **3.3 Release Mechanic (Arm-to-Tip Transition)**
 
