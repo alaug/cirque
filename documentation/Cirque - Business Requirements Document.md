@@ -7,7 +7,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 
 * **Product Name:** Cirque  
 * **Platform:** Web-based Single Page Application (SPA) highly optimized for mobile browsers, with responsive support across desktop environments.  
-* **Core Concept:** An arcade-style precision-timing game driven by a central, continuously spinning radial spiral and reactive surrounding target circles.  
+* **Core Concept:** An arcade-style precision-timing game driven by a stationary central radial spiral and reactive surrounding target circles.
 * **Design Reference:** Primary UI architecture, home screen menu structure, and the "About" modal are modeled directly after [hexa.alaug.com](https://hexa.alaug.com).  
 * **Typography:** Gotham is preferred; when it is not installed or supplied as a licensed webfont, the interface falls back to Avenir Next, Century Gothic, then the system sans-serif. Text throughout the app uses a bold weight.
 * **Game Board Layout:** In-game visual composition will strictly follow the layout specified in the reference image (pending delivery by product owner).
@@ -29,9 +29,9 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 
 * **Layout Integrity:** Visual alignment, boundary constraints, and HUD positioning adhere to the game board reference specification.  
 * **HUD & Controls:** Time is at the upper left and Score at the upper right of the play field. The bottom row has three equal, independently separated sections: +Time, Fire, and Explode. Fire is the primary action: it has a solid purple fill with white text at rest and reverses to the theme background with purple text while charging. Explode keeps its own charged appearance. Fire charges and fires one arm; Explode charges and fires all five. Both use hold-to-charge and release-to-fire behavior.
-* **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg`. On each game start it grows from zero to full size with one clockwise entrance turn, matching the home icon's 0.8-second duration and easing, on top of its normal gameplay rotation. With reduced motion enabled it appears at full size immediately without the entrance turn. All five arms take turns aiming and firing in sequence, wrapping back to the first after the fifth.
+* **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg`. On each game start it grows from zero to full size with one clockwise entrance turn, matching the home icon's 0.8-second duration and easing, then stays still. With reduced motion enabled it appears at full size immediately without the entrance turn. All five arms take turns aiming and firing in sequence, wrapping back to the first after the fifth.
 * **Outer Guide:** The dashed outer circle remains fixed at full size throughout the game, including during the centerpiece entrance.
-* **Rotational Dynamics:** The primary central spiral operates at a default, slow clockwise rotational velocity during active play.
+* **Rotational Dynamics:** The primary central spiral does not rotate during active play after its entrance; only the surrounding targets keep spinning.
 
 ## **3.2 Target Spirals Lifecycle**
 
@@ -46,7 +46,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 * **Hold Phase (Charge):** When the player presses and holds Fire, the selected arm fills from its outer tip toward its inner tip using the spiral gradient's darkest purple (`#4c1688`). A partial charge finishes filling in the same direction on release. The charged arm and fired tip retain this color in both themes; release contraction, launch, and regeneration animations are unchanged.
 * **Aiming Guide:** While charging Fire or Explode, Easy shows each armed trajectory from its tip to the outer rim, Medium shows half that distance, and Hard hides the trajectory. The outer board guide remains visible in every mode.
 * **Release Phase (Morph):** Upon button release, the fully purple arm contracts from its interior root toward its outer tip, leaving approximately the last 15 CSS pixels as the projectile.
-* **Inertial Trajectory:** The curved tip launches along a linear vector defined by the tangential rotational velocity and directional angle of the spiral at the exact millisecond of release.
+* **Inertial Trajectory:** The curved tip launches along a linear vector tangent to the selected arm's position. The difficulty determines its speed, and the current shot direction determines which way it travels.
 * **Hub Regeneration:** Immediately following launch, a replacement arm interpolates back into the empty spiral slot.
 * **Arm Sequence:** After a shot and its regeneration complete, the next charge uses the next arm. Each arm uses its own charge path, tip, and tangential launch direction. Canceling a charge does not advance the sequence; starting a new game resets it.
 
@@ -70,7 +70,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 * **Power-Up Counts:** +Time and Explode each start with 5 uses per game, shown to the right of their labels. Each successful use decrements that power-up's count by 1; at 0 its button is disabled. Both counts reset to 5 when a new game starts.
 * **+Time Power-Up:** Each activation adds 10 seconds to the current clock and consumes one use.
 * **Explode Power-Up:** Hold Explode to charge all five arms together from their outer tips inward in the darkest purple. Releasing fires all five tips simultaneously along their own tangential trajectories, using the existing release and regeneration animations. A quick tap finishes the charge before launching. Fire and Explode share the same cooldown and cannot charge concurrently. Canceled input does not fire, consume a use, or count as a power-up use. After Explode, single-arm firing resumes at the arm that was next in sequence. Focused Explode also supports holding and releasing Space or Enter.
-* **Reverse Power-Up:** Press R to instantaneously reverse the central spiral's rotational direction (toggling between clockwise and counter-clockwise) while preserving current rotational speed.
+* **Reverse Power-Up:** Press R to instantaneously reverse the direction of subsequent shots (toggling between clockwise and counter-clockwise trajectories) without rotating the central spiral or changing shot speed.
 
 # **4\. Player Statistics (Stats) Requirements**
 
@@ -121,11 +121,11 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
 - [x] **Point-Scaling Matrix:** Targets grow to a maximum **radius** of 20 CSS pixels. Score 10 points at diameters up to 5px, 1 point at 20px and above, and round `10 - 9 * (diameter - 5) / 15` to the nearest integer in between.
 - [ ] **Difficulty Tuning Parameters:** Playtest the initial values below before finalizing.
 
-| Difficulty | Rotation (rad/s) | Spawn interval (s) | Lifetime (s) | Final shrink (s) | Aiming guide | Target cap |
+| Difficulty | Projectile speed (orbit radii/s) | Spawn interval (s) | Lifetime (s) | Final shrink (s) | Aiming guide | Target cap |
 | :---- | ----: | ----: | ----: | ----: | :---- | ----: |
-| Easy | 0.66 | 0.84 | 12 | 3 | Full line | 15 |
-| Medium (default) | 0.95 | 0.78 | 9 | 2 | Half line | 11 |
-| Hard | 1.33 | 0.69 | 6 | 1.2 | Hidden | 7 |
+| Easy | 2.66 | 0.84 | 12 | 3 | Full line | 15 |
+| Medium (default) | 2.95 | 0.78 | 9 | 2 | Half line | 11 |
+| Hard | 3.33 | 0.69 | 6 | 1.2 | Hidden | 7 |
 
-Open [Cirque](../index.html) directly in a modern browser or serve the repository root as a static site. Hold Fire or Space to aim, then release to fire. Hold Explode and release to fire all five arms together. Tap +Time to add 10 seconds. +Time and Explode each have five uses per game. Press R to switch direction. The back arrow ends the game. Statistics group games by the starting target ring radius: Small below 160px, Medium from 160px to below 230px, and Large from 230px.
+Open [Cirque](../index.html) directly in a modern browser or serve the repository root as a static site. Hold Fire or Space to aim, then release to fire. Hold Explode and release to fire all five arms together. Tap +Time to add 10 seconds. +Time and Explode each have five uses per game. Press R to switch shot direction. The back arrow ends the game. Statistics group games by the starting target ring radius: Small below 160px, Medium from 160px to below 230px, and Large from 230px.
 

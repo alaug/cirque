@@ -36,7 +36,7 @@ function setup(saved = null) {
   element('home-brand').getBoundingClientRect = () => ({ x: 100, y: 60, width: 200, height: 60 });
   element('home-nav').getBoundingClientRect = () => ({ x: 75, y: 160, width: 250, height: 180 });
   const lines = [];
-  const clips = [], alphas = [], fills = [], strokes = [], images = [];
+  const clips = [], alphas = [], fills = [], strokes = [], images = [], rotations = [], scales = [];
   function drawingPen() {
     return {
       fills: [], strokes: [], gradients: 0,
@@ -48,7 +48,9 @@ function setup(saved = null) {
   }
   const pen = {
     setTransform() {}, clearRect() {}, save() {}, translate() {}, setLineDash() {},
-    beginPath() {}, arc() {}, restore() {}, rotate() {}, scale() {}, rect() {},
+    beginPath() {}, arc() {}, restore() {}, rect() {},
+    rotate(angle) { rotations.push(angle); },
+    scale(x, y) { scales.push({ x, y }); },
     fill(path) { fills.push({ path, color: this.fillStyle }); },
     stroke(path) { strokes.push({ path, color: this.strokeStyle }); },
     drawImage(image, x, y, width, height) { images.push({ image, x, y, width, height }); },
@@ -93,8 +95,10 @@ function setup(saved = null) {
   const orbit = vm.runInContext('orbit', context);
   if (game) game.next = Infinity;
   return {
-    game, clock, element, lines, orbit, storage, motion, clips, alphas, fills, strokes, images,
+    game, clock, element, lines, orbit, storage, motion, clips, alphas, fills, strokes, images, rotations, scales,
     advance: now => vm.runInContext(`advance(${now})`, context),
+    angle: () => vm.runInContext('angle', context),
+    reverse: () => vm.runInContext('reverse()', context),
     spawn: now => vm.runInContext(`spawn(${now})`, context),
     draw: now => vm.runInContext(`draw(${now})`, context),
     targetSprite: color => vm.runInContext(`targetSprite('${color}')`, context),
@@ -121,6 +125,88 @@ function setup(saved = null) {
     }
   };
 }
+
+test('the main spiral completes its entrance turn and then stays still in every difficulty', () => {
+  for (const difficulty of ['Easy', 'Medium', 'Hard']) {
+    const { game, advance, angle, draw, rotations, scales } = setup({ difficulty });
+    assert.equal(angle(), 0);
+    draw(0);
+    assert.deepEqual(scales, []);
+    assert.deepEqual(rotations, []);
+
+    advance(.4);
+    const midway = angle();
+    assert.ok(midway > 0 && midway < Math.PI * 2);
+    draw(.4);
+    assert.ok(scales.some(scale => scale.x > 0 && scale.x < 1 && scale.y === scale.x));
+    assert.ok(rotations.includes(midway));
+
+    advance(.8);
+    assert.equal(angle(), Math.PI * 2);
+    const settled = angle();
+    for (const now of [1, 2, 5, 10]) {
+      advance(now);
+      assert.equal(angle(), settled);
+      rotations.length = 0;
+      draw(now);
+      assert.ok(rotations.includes(settled));
+      assert.ok(rotations.every(rotation => rotation === settled));
+    }
+    assert.equal(game.direction, 1);
+  }
+});
+
+test('reversing changes shot direction without rotating the spiral during or after entrance', () => {
+  const { game, advance, angle, clock, reverse, charge, release } = setup();
+  advance(.4);
+  const beforeReverse = angle();
+  clock.now = 400;
+  reverse();
+  assert.equal(angle(), beforeReverse);
+  assert.equal(game.direction, -1);
+  advance(.8);
+  assert.equal(angle(), Math.PI * 2);
+
+  clock.now = 1000;
+  charge('fire');
+  release('fire');
+  assert.equal(game.shots[0].speed, -(2 + game.speed));
+  assert.equal(game.shots[0].rotation, Math.PI * 2);
+  advance(2);
+  clock.now = 2000;
+  reverse();
+  assert.equal(game.direction, 1);
+  assert.equal(angle(), Math.PI * 2);
+  charge('fire');
+  release('fire');
+  assert.equal(game.shots.at(-1).speed, 2 + game.speed);
+  assert.equal(game.shots.at(-1).rotation, Math.PI * 2);
+  assert.equal(game.usedPowerUp, true);
+});
+
+test('reduced motion and retries keep the main spiral still after it appears', () => {
+  const { motion, clock, start, advance, angle, draw, rotations, scales } = setup();
+  motion.matches = true;
+  clock.now = 1000;
+  start();
+  assert.equal(angle(), 0);
+  advance(1.5);
+  assert.equal(angle(), 0);
+  draw(1.5);
+  assert.ok(scales.some(scale => scale.x === 1 && scale.y === 1));
+  assert.ok(rotations.every(rotation => rotation === 0));
+
+  motion.matches = false;
+  clock.now = 2000;
+  start();
+  assert.equal(angle(), 0);
+  advance(2.4);
+  assert.ok(angle() > 0 && angle() < Math.PI * 2);
+  advance(2.8);
+  assert.equal(angle(), Math.PI * 2);
+  advance(3);
+  assert.equal(angle(), Math.PI * 2);
+});
 
 test('home menu uses the reference Stats and Tutorial icons and shares the brand width', () => {
   const stats = homeMarkup.match(/<button data-open="stats">([\s\S]*?)<\/button>/)[1];

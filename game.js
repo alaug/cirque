@@ -101,6 +101,7 @@ let homeLayout = null, homeProtected = [], homeStarted = null;
 
 function spiralScale(now) {
   if (reducedMotion.matches) return 1;
+  if (now >= game.start + entranceDuration) return 1;
   const progress = clamp((now - game.start) / entranceDuration);
   if (progress === 0 || progress === 1) return progress;
   // Match the home icon's cubic-bezier(.22,1,.36,1) entrance.
@@ -229,6 +230,7 @@ function start() {
   $('over').hidden = true;
   $('game-content').hidden = false;
   const now = previous = performance.now() / 1000;
+  angle = 0;
   game = {
     ...profiles[data.difficulty], start: now, deadline: now + 30, direction: 1,
     usedPowerUp: false, powerUps: { addTime: powerUpLimit, explode: powerUpLimit },
@@ -329,8 +331,7 @@ function advance(now) {
   // Substep across dropped frames so a projectile cannot skip a small target.
   while (game && previous < now) {
     const next = Math.min(now, game.deadline, previous + 1 / 240);
-    angle += (next - previous) * game.speed * game.direction;
-    angle += (spiralScale(next) - spiralScale(previous)) * tau;
+    angle = reducedMotion.matches ? 0 : spiralScale(next) * tau;
     previous = next;
     step(next);
   }
