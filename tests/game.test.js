@@ -8,6 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8');
 const homeMarkup = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const styles = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
 const iconMarkup = fs.readFileSync(path.join(__dirname, '..', 'cirque-spiral.svg'), 'utf8');
+const neonIconMarkup = fs.readFileSync(path.join(__dirname, '..', 'cirque-spiral-neon-icon.svg'), 'utf8');
 
 function setup(saved = null) {
   const elements = new Map();
@@ -303,6 +304,30 @@ test('home menu uses the reference Stats and Tutorial icons and shares the brand
   assert.match(styles, /#home\s*\{[^}]*width: max-content; max-width: 100%/);
   assert.match(styles, /nav\s*\{[^}]*width: 100%/);
   assert.match(styles, /#home button\s*\{[^}]*width: 100%/);
+});
+
+test('the Apple touch icon is linked and published as an opaque 180x180 PNG', () => {
+  const link = homeMarkup.match(/<link rel="apple-touch-icon" sizes="180x180" href="([^"]+)">/);
+  assert.ok(link);
+  const icon = fs.readFileSync(path.join(__dirname, '..', link[1]));
+  assert.equal(icon.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.equal(icon.readUInt32BE(16), 180);
+  assert.equal(icon.readUInt32BE(20), 180);
+  assert.equal(icon[25], 2);
+});
+
+test('the neon SVG keeps the central spiral and its glow without the tile or surrounding background', () => {
+  assert.match(neonIconMarkup, /<title id="title">Cirque neon spiral<\/title>/);
+  assert.doesNotMatch(neonIconMarkup, /id="(?:background|room|tile|rim|ambient|shadow)"/);
+  assert.doesNotMatch(neonIconMarkup, /<rect\b|<ellipse\b/);
+  assert.match(neonIconMarkup, /<g id="spiral" transform="translate\(178 151\) scale\(\.725\)">/);
+  assert.match(neonIconMarkup, /<use href="#tubes" stroke-width="20" opacity="\.6" filter="url\(#aura\)"/);
+  assert.match(neonIconMarkup, /<circle cx="289" cy="299" r="92" fill="url\(#hub\)"/);
+  assert.match(neonIconMarkup, /<use href="#cores" stroke-width="5\.5" filter="url\(#soften\)"/);
+  const paths = Array.from(neonIconMarkup.matchAll(/<path id="arm-\d" d="([^"]+)"/g), match => match[1]);
+  const iconPaths = Array.from(iconMarkup.matchAll(/<path[^>]* d="([^"]+)"/g), match => match[1]);
+  assert.equal(paths.length, 5);
+  assert.deepEqual(paths, iconPaths);
 });
 
 test('home brand and menu spacing include the extra 20 pixels', () => {

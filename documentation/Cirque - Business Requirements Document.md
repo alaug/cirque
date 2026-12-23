@@ -114,6 +114,7 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
 * **Performance & Rendering:** Single Page Application (SPA) architecture rendering all dynamic elements via HTML5 Canvas, WebGL, or Hardware-Accelerated SVG/CSS to enforce consistent 60 frames per second (fps).  
 * **Viewport Adaptability:** Mobile-first touch optimization supporting dynamic aspect ratios, prevent-zoom gesture locks, and touch-drag cancellations, while preserving input fidelity on desktop pointer devices.  
 * **State Persistence:** Local client storage engine handles instantaneous retrieval and mutations for Stats tracking, Theme profile, and Difficulty selection without network dependencies.
+* **Apple Touch Icon:** The home-screen icon uses the neon spiral artwork on a solid dark background in an opaque 180x180 PNG, published as `apple-touch-icon.png` and linked from the page head. The source SVG keeps only the central spiral and its own glow, without the surrounding tile or background glow.
 
 # **8\. Open Items & Design Assets Needed**
 
