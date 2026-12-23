@@ -28,16 +28,18 @@ function setup(saved = null) {
     }
     return elements.get(id);
   }
-  element('difficulty').children = ['Easy', 'Medium', 'Hard'].map(name => {
-    const button = element(`difficulty-${name}`);
-    button.textContent = name;
-    return button;
-  });
+  for (const [key, names] of [['difficulty', ['Easy', 'Medium', 'Hard']], ['theme', ['Standard', 'Neon']]]) {
+    element(key).children = names.map(name => {
+      const button = element(`${key}-${name}`);
+      button.textContent = name;
+      return button;
+    });
+  }
   element('home').querySelector = selector => element(selector === '.brand' ? 'home-brand' : 'home-nav');
   element('home-brand').getBoundingClientRect = () => ({ x: 100, y: 60, width: 200, height: 60 });
   element('home-nav').getBoundingClientRect = () => ({ x: 75, y: 160, width: 250, height: 180 });
   const lines = [];
-  const clips = [], alphas = [], fills = [], strokes = [], images = [], rotations = [], scales = [];
+  const clips = [], alphas = [], fills = [], strokes = [], images = [], rotations = [], scales = [], gradients = [];
   function drawingPen() {
     return {
       fills: [], strokes: [], gradients: 0,
@@ -57,7 +59,7 @@ function setup(saved = null) {
     drawImage(image, x, y, width, height) { images.push({ image, x, y, width, height }); },
     fillText() {},
     clip(rule) { clips.push(rule); },
-    createLinearGradient() { return { addColorStop() {} }; },
+    createLinearGradient() { const gradient = { addColorStop() {} }; gradients.push(gradient); return gradient; },
     set globalAlpha(value) { alphas.push(value); },
     moveTo(x, y) { lines.push({ x, y }); },
     lineTo(x, y) { lines.push({ x, y }); }
@@ -97,7 +99,7 @@ function setup(saved = null) {
   const orbit = vm.runInContext('orbit', context);
   if (game) game.next = Infinity;
   return {
-    game, clock, element, lines, orbit, storage, motion, clips, alphas, fills, strokes, images, rotations, scales,
+    game, clock, element, lines, orbit, storage, motion, clips, alphas, fills, strokes, images, rotations, scales, gradients,
     advance: now => vm.runInContext(`advance(${now})`, context),
     angle: () => vm.runInContext('angle', context),
     reverse: () => vm.runInContext('reverse()', context),
@@ -658,6 +660,40 @@ test('home spirals alternate single-arm fire and explode on staggered recurring 
   assert.equal(states[0].exploding, true);
   updateHome(6.68);
   assert.equal(states[0].shots.length, 5);
+});
+
+test('each home spiral uses a solid target color from the active theme without gradients', () => {
+  const { setHomeLayout, drawHome, element, palettes, fills, strokes, gradients } = setup();
+  setHomeLayout(400, 400, homeRects(400, 400));
+  const [standard, neon] = palettes();
+  for (const [theme, colors] of [['Standard', standard], ['Neon', neon]]) {
+    element(`theme-${theme}`).onclick();
+    fills.length = strokes.length = gradients.length = 0;
+    drawHome(0);
+    assert.deepEqual(fills.map(entry => entry.color), colors.slice(0, 5).flatMap(color => Array(5).fill(color)));
+    assert.deepEqual(strokes.map(entry => entry.color), fills.map(entry => entry.color));
+    assert.equal(gradients.length, 0);
+  }
+});
+
+test('home charging, firing and regrowing use target colors while the main game spiral keeps its gradient', () => {
+  const { setHomeLayout, drawHome, draw, palettes, fills, strokes, gradients } = setup();
+  setHomeLayout(400, 400, homeRects(400, 400));
+  const colors = palettes()[0];
+  drawHome(0);
+  for (const now of [1.2, 1.35, 1.7, 1.9, 2, 2.1, 2.5, 3.5, 6.2, 6.68, 6.9]) {
+    fills.length = strokes.length = gradients.length = 0;
+    drawHome(now);
+    assert.ok(fills.length >= 25);
+    assert.ok(fills.every(entry => colors.includes(entry.color)), `unexpected home color at ${now}`);
+    assert.deepEqual(strokes.map(entry => entry.color), fills.map(entry => entry.color));
+    assert.equal(gradients.length, 0);
+    if (now === 1.35) assert.equal(fills[4].color, colors[3]);
+    if (now === 1.9) assert.equal(fills[5].color, colors[3]);
+  }
+  gradients.length = 0;
+  draw(.8);
+  assert.ok(gradients.length > 0);
 });
 
 test('home rendering uses half opacity and clips the protected UI; reduced motion leaves spirals still', () => {

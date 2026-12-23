@@ -74,6 +74,7 @@ let cx, cy, orbit, hub, scale;
 let previous = performance.now() / 1000;
 const palette = ['#6640ed', '#4b62ff', '#8636ee', '#c331db', '#f03895', '#ff7050', '#f73594', '#9835f1'];
 const neon = ['#22eafa', '#398aff', '#af56ff', '#ff40ea', '#ff3487', '#ff9e4b', '#ff3487', '#af56ff'];
+const targetColors = () => data.theme === 'Neon' ? neon : palette;
 const clamp = n => Math.max(0, Math.min(1, n));
 const cos = Math.cos, sin = Math.sin;
 const entranceDuration = .8;
@@ -544,26 +545,26 @@ function paintArm(pen, arm, paint, ribbon) {
   pen.stroke(arm.path);
   pen.restore();
 }
-function drawChargingArm(armIndex, now, purple, state = game, size = hub * 2.18, tipPixels = tipLength) {
-  const arm = spiralArms[armIndex], gradient = armGradient(ctx, arm);
+function drawChargingArm(armIndex, now, chargeColor, state = game, size = hub * 2.18, tipPixels = tipLength, base = null) {
+  const arm = spiralArms[armIndex], paint = base ?? armGradient(ctx, arm);
   const r = state.release;
   if (state.input !== null) {
-    paintArm(ctx, arm, gradient);
+    paintArm(ctx, arm, paint);
     const progress = clamp((now - state.held) / chargeDuration);
-    if (progress) paintArm(ctx, arm, purple, releaseRibbon(1 - progress, 1, armIndex));
+    if (progress) paintArm(ctx, arm, chargeColor, releaseRibbon(1 - progress, 1, armIndex));
   } else if (r && now < r.fillEnd) {
-    paintArm(ctx, arm, gradient);
+    paintArm(ctx, arm, paint);
     const progress = r.progress + (1 - r.progress) * clamp((now - r.start) / (r.fillEnd - r.start));
-    if (progress) paintArm(ctx, arm, purple, releaseRibbon(1 - progress, 1, armIndex));
+    if (progress) paintArm(ctx, arm, chargeColor, releaseRibbon(1 - progress, 1, armIndex));
   } else if (r && now < r.launch) {
     const progress = clamp((now - r.fillEnd) / releaseDuration);
     const from = releaseGeometry(armIndex, size, tipPixels).tip * (1 - (1 - progress) ** 2);
-    paintArm(ctx, arm, purple, releaseRibbon(from, 1, armIndex));
+    paintArm(ctx, arm, chargeColor, releaseRibbon(from, 1, armIndex));
   } else if (r && now < r.regrow) {
     const progress = clamp((now - r.launch) / regrowDuration);
-    if (progress) paintArm(ctx, arm, gradient, releaseRibbon(0, progress, armIndex));
+    if (progress) paintArm(ctx, arm, paint, releaseRibbon(0, progress, armIndex));
   } else {
-    paintArm(ctx, arm, gradient);
+    paintArm(ctx, arm, paint);
   }
 }
 
@@ -722,7 +723,7 @@ function drawHomeSpirals(now) {
     homeLayout = layoutHomeSpirals(canvas.clientWidth, canvas.clientHeight, homeProtected);
   }
   updateHomeSpirals(now);
-  const purple = spiralStops[0][1];
+  const colors = targetColors();
   ctx.save();
   ctx.globalAlpha = .5;
   ctx.beginPath();
@@ -737,6 +738,7 @@ function drawHomeSpirals(now) {
   for (const [index, position] of homeLayout.entries()) {
     if (!position.size) continue;
     const state = homeSpirals[index], size = position.size;
+    const color = colors[index % colors.length], chargeColor = colors[(index + 3) % colors.length];
     const active = state.input !== null || (state.release && now < state.release.regrow);
     ctx.save();
     ctx.translate(position.x, position.y);
@@ -747,9 +749,9 @@ function drawHomeSpirals(now) {
     ctx.lineJoin = 'round';
     for (const [armIndex, arm] of spiralArms.entries()) {
       if (active && (state.exploding || armIndex === state.armIndex)) {
-        drawChargingArm(armIndex, now, purple, state, size, Math.min(15, size * .065));
+        drawChargingArm(armIndex, now, chargeColor, state, size, Math.min(15, size * .065), color);
       } else {
-        paintArm(ctx, arm, armGradient(ctx, arm));
+        paintArm(ctx, arm, color);
       }
     }
     ctx.restore();
@@ -760,7 +762,7 @@ function drawHomeSpirals(now) {
       const y = position.y + shot.radius * sin(shot.angle) + travel * cos(shot.angle);
       ctx.save();
       ctx.globalAlpha = .5 * (1 - (now - shot.launch) / .75);
-      paintProjectile(shot, x, y, purple);
+      paintProjectile(shot, x, y, chargeColor);
       ctx.restore();
     }
   }
@@ -814,7 +816,7 @@ function targetSpiral(x, y, r, a, color, burst = 0) {
 }
 function draw(now) {
   const dark = data.theme === 'Neon';
-  const colors = dark ? neon : palette;
+  const colors = targetColors();
   const purple = dark ? '#d982ff' : '#9333ea';
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!game) {
