@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const spiral = document.createElement('canvas');
+let neonSpiralImage = null;
 const fontFamily = getComputedStyle(document.documentElement).fontFamily;
 const tau = Math.PI * 2;
 const profiles = {
@@ -36,6 +37,10 @@ function settings() {
   document.documentElement.classList.toggle('neon', data.theme === 'Neon');
   const logo = $('logo'), logoSource = data.theme === 'Neon' ? 'cirque-spiral-neon-icon.svg' : 'cirque-spiral.svg';
   if (logo.getAttribute('src') !== logoSource) logo.setAttribute('src', logoSource);
+  if (data.theme === 'Neon' && !neonSpiralImage) {
+    neonSpiralImage = new Image();
+    neonSpiralImage.src = 'cirque-spiral-neon-icon.svg';
+  }
   for (const key of ['theme', 'difficulty']) {
     for (const button of $(key).children) {
       button.setAttribute('aria-pressed', data[key] === button.textContent);
@@ -472,6 +477,15 @@ const spiralArms = [
   ['M34 245c-12 79 30 157 105 194 82 40 169 10 194-62 4-12-11-20-19-10-42 44-108 53-164 25-63-31-98-86-95-145 1-15-18-16-21-2Z', [54, 235, 310, 364]]
 ].map(([path, gradient]) => ({ path: new Path2D(path), gradient }));
 const spiralStops = [[0, '#4c1688'], [.44, '#ed39a4'], [.76, '#ff8017'], [1, '#ffd900']];
+const neonArmGradients = [
+  [275, 40, 226, 351], [538, 198, 237, 238], [469, 512, 321, 232],
+  [142, 516, 388, 292], [46, 238, 315, 378]
+];
+const neonArmStops = {
+  body: [[0, '#4a12b4'], [.2, '#8a18c0'], [.42, '#e01c9c'], [.64, '#f23a4c'], [.84, '#f77a18'], [1, '#f6920e']],
+  tube: [[0, '#6d22f0'], [.17, '#a424ec'], [.4, '#f026b4'], [.64, '#ff3f62'], [.82, '#ff8a1e'], [1, '#ffdc14']],
+  core: [[0, '#cdb4ff'], [.2, '#ecbcff'], [.45, '#ffc4e8'], [.64, '#ffcfc4'], [.8, '#ffe3a0'], [1, '#fff88c']]
+};
 const releaseCurves = [
   [
     [[233.5, 351], [169.5, 329.5], [134, 264], [145, 193]],
@@ -548,6 +562,11 @@ function armGradient(pen, arm) {
   for (const [offset, color] of spiralStops) gradient.addColorStop(offset, color);
   return gradient;
 }
+function neonArmGradient(pen, index, stops) {
+  const gradient = pen.createLinearGradient(...neonArmGradients[index]);
+  for (const [offset, color] of stops) gradient.addColorStop(offset, color);
+  return gradient;
+}
 function paintArm(pen, arm, paint, ribbon) {
   pen.save();
   if (ribbon) pen.clip(ribbon);
@@ -556,15 +575,47 @@ function paintArm(pen, arm, paint, ribbon) {
   pen.stroke(arm.path);
   pen.restore();
 }
+function paintNeonArm(pen, arm, index, ribbon) {
+  pen.save();
+  if (ribbon) pen.clip(ribbon);
+  pen.lineJoin = 'round';
+  const tube = neonArmGradient(pen, index, neonArmStops.tube);
+  const body = neonArmGradient(pen, index, neonArmStops.body);
+  const core = neonArmGradient(pen, index, neonArmStops.core);
+  pen.shadowColor = '#d72bca';
+  pen.shadowBlur = 14;
+  pen.globalAlpha = .6;
+  pen.lineWidth = 20;
+  pen.strokeStyle = tube;
+  pen.stroke(arm.path);
+  pen.shadowBlur = 0;
+  pen.globalAlpha = .72;
+  pen.fillStyle = body;
+  pen.fill(arm.path);
+  pen.shadowBlur = 6;
+  pen.globalAlpha = .7;
+  pen.lineWidth = 19;
+  pen.stroke(arm.path);
+  pen.shadowBlur = 0;
+  pen.globalAlpha = 1;
+  pen.lineWidth = 16;
+  pen.stroke(arm.path);
+  pen.lineWidth = 5.5;
+  pen.strokeStyle = core;
+  pen.stroke(arm.path);
+  pen.restore();
+}
 function drawChargingArm(armIndex, now, chargeColor, state = game, size = hub * 2.18, tipPixels = tipLength, base = null) {
-  const arm = spiralArms[armIndex], paint = base ?? armGradient(ctx, arm);
+  const arm = spiralArms[armIndex];
+  const paintBase = typeof base === 'function' ? base :
+    ribbon => paintArm(ctx, arm, base ?? armGradient(ctx, arm), ribbon);
   const r = state.release;
   if (state.input !== null) {
-    paintArm(ctx, arm, paint);
+    paintBase();
     const progress = clamp((now - state.held) / chargeDuration);
     if (progress) paintArm(ctx, arm, chargeColor, releaseRibbon(1 - progress, 1, armIndex));
   } else if (r && now < r.fillEnd) {
-    paintArm(ctx, arm, paint);
+    paintBase();
     const progress = r.progress + (1 - r.progress) * clamp((now - r.start) / (r.fillEnd - r.start));
     if (progress) paintArm(ctx, arm, chargeColor, releaseRibbon(1 - progress, 1, armIndex));
   } else if (r && now < r.launch) {
@@ -573,16 +624,19 @@ function drawChargingArm(armIndex, now, chargeColor, state = game, size = hub * 
     paintArm(ctx, arm, chargeColor, releaseRibbon(from, 1, armIndex));
   } else if (r && now < r.regrow) {
     const progress = clamp((now - r.launch) / regrowDuration);
-    if (progress) paintArm(ctx, arm, paint, releaseRibbon(0, progress, armIndex));
+    if (progress) paintBase(releaseRibbon(0, progress, armIndex));
   } else {
-    paintArm(ctx, arm, paint);
+    paintBase();
   }
 }
 
 function drawSpiral(entrance, now, purple) {
   if (!entrance) return;
   const size = hub * 2.18;
-  if (!spiral.width) {
+  const neon = data.theme === 'Neon';
+  const active = game.input !== null || (game.release && now < game.release.regrow);
+  const artwork = neon && !active && neonSpiralImage?.complete && neonSpiralImage.naturalWidth;
+  if (!artwork && !spiral.width) {
     spiral.width = spiral.height = Math.ceil(size * Math.max(2, devicePixelRatio));
     const pen = spiral.getContext('2d');
     pen.scale(spiral.width / 568, spiral.height / 568);
@@ -590,12 +644,27 @@ function drawSpiral(entrance, now, purple) {
     pen.lineWidth = 4.05;
     pen.lineJoin = 'round';
     for (const [index, arm] of spiralArms.entries()) {
-      if (!game.exploding && index !== game.armIndex) paintArm(pen, arm, armGradient(pen, arm));
+      if (!game.exploding && index !== game.armIndex) {
+        if (neon) paintNeonArm(pen, arm, index);
+        else paintArm(pen, arm, armGradient(pen, arm));
+      }
     }
   }
   ctx.save();
   ctx.scale(entrance, entrance);
   ctx.rotate(angle);
+  if (artwork) {
+    ctx.save();
+    ctx.translate(-size / 2, -size / 2);
+    ctx.scale(size / 568, size / 568);
+    ctx.translate(-5, -14);
+    ctx.scale(1 / .725, 1 / .725);
+    ctx.translate(-178, -151);
+    ctx.drawImage(neonSpiralImage, 0, 0, 768, 768);
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
   ctx.drawImage(spiral, -size / 2, -size / 2, size, size);
   ctx.translate(-size / 2, -size / 2);
   ctx.scale(size / 568, size / 568);
@@ -603,7 +672,8 @@ function drawSpiral(entrance, now, purple) {
   ctx.lineWidth = 4.05;
   ctx.lineJoin = 'round';
   for (const armIndex of game.exploding ? spiralArms.keys() : [game.armIndex]) {
-    drawChargingArm(armIndex, now, purple);
+    const base = neon ? ribbon => paintNeonArm(ctx, spiralArms[armIndex], armIndex, ribbon) : null;
+    drawChargingArm(armIndex, now, purple, game, size, tipLength, base);
   }
   ctx.restore();
 }

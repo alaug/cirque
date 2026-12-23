@@ -49,7 +49,7 @@ function setup(saved = null) {
       save() {}, restore() {}, translate() {}, scale() {},
       fill(path) { this.fills.push({ path, color: this.fillStyle }); },
       stroke(path) { this.strokes.push({ path, color: this.strokeStyle }); },
-      createLinearGradient() { this.gradients++; return { addColorStop() {} }; }
+      createLinearGradient() { this.gradients++; const gradient = { stops: [], addColorStop(offset, color) { this.stops.push([offset, color]); } }; return gradient; }
     };
   }
   const pen = {
@@ -63,7 +63,7 @@ function setup(saved = null) {
     drawImage(image, x, y, width, height) { images.push({ image, x, y, width, height }); },
     fillText() {},
     clip(rule) { clips.push(rule); },
-    createLinearGradient() { const gradient = { addColorStop() {} }; gradients.push(gradient); return gradient; },
+    createLinearGradient() { const gradient = { stops: [], addColorStop(offset, color) { this.stops.push([offset, color]); } }; gradients.push(gradient); return gradient; },
     set globalAlpha(value) { alphas.push(value); },
     moveTo(x, y) { lines.push({ x, y }); },
     lineTo(x, y) { lines.push({ x, y }); }
@@ -93,6 +93,7 @@ function setup(saved = null) {
       constructor(path) { this.path = path; }
       moveTo() {} lineTo() {} closePath() {}
     },
+    Image: class { constructor() { this.complete = false; this.naturalWidth = 0; } },
     ResizeObserver: class { observe() {} }, matchMedia: () => motion,
     performance: { now: () => clock.now }, requestAnimationFrame() {}, devicePixelRatio: 1,
     history: { state: null, replaceState(state) { this.state = state; } },
@@ -104,6 +105,7 @@ function setup(saved = null) {
   if (game) game.next = Infinity;
   return {
     game, clock, element, lines, orbit, storage, motion, clips, alphas, fills, strokes, images, rotations, scales, gradients, translates,
+    neonImage: () => vm.runInContext('neonSpiralImage', context),
     advance: now => vm.runInContext(`advance(${now})`, context),
     angle: () => vm.runInContext('angle', context),
     ringAngle: now => vm.runInContext(`ringAngle(${now})`, context),
@@ -221,6 +223,45 @@ test('reduced motion and retries keep the main spiral still after it appears', (
   assert.equal(angle(), Math.PI * 2);
 });
 
+test('the main game spiral uses the neon SVG when ready and preserves charging and theme switching', () => {
+  const { game, clock, element, neonImage, draw, charge, release, images, fills, gradients } = setup({ theme: 'Neon' });
+  const image = neonImage();
+  const hasArtwork = () => images.some(entry => entry.image === image);
+  assert.equal(image.src, 'cirque-spiral-neon-icon.svg');
+  draw(.8);
+  assert.ok(gradients.some(gradient => gradient.stops.some(([, color]) => color === '#6d22f0')));
+  assert.ok(!hasArtwork());
+
+  image.complete = true;
+  image.naturalWidth = 768;
+  images.length = fills.length = gradients.length = 0;
+  draw(.8);
+  assert.ok(hasArtwork());
+  assert.equal(gradients.length, 0);
+
+  charge('fire');
+  images.length = fills.length = gradients.length = 0;
+  draw(.8);
+  assert.ok(!hasArtwork());
+  assert.ok(gradients.some(gradient => gradient.stops.some(([, color]) => color === '#cdb4ff')));
+  assert.ok(fills.some(entry => entry.color === '#4c1688'));
+  clock.now = 1000;
+  release('fire');
+  images.length = fills.length = 0;
+  draw(1.3);
+  assert.ok(!hasArtwork());
+  assert.ok(fills.some(entry => entry.color === '#4c1688'));
+  draw(1.6);
+  assert.ok(hasArtwork());
+
+  element('theme-Standard').onclick();
+  images.length = gradients.length = 0;
+  draw(1.6);
+  assert.ok(!hasArtwork());
+  assert.ok(gradients.some(gradient => gradient.stops.some(([, color]) => color === '#ffd900')));
+  assert.equal(game.shots.length, 1);
+});
+
 test('the outer guide starts rotating clockwise after entrance and resets for each game', () => {
   const { clock, start, advance, draw, ringAngle, rotations } = setup();
   for (const now of [0, .4, .8]) {
@@ -319,6 +360,7 @@ test('the Apple touch icon is linked and published as an opaque 180x180 PNG', ()
 });
 
 test('the neon SVG keeps the central spiral and its glow without the tile or surrounding background', () => {
+  assert.match(neonIconMarkup, /width="768" height="768" viewBox="0 0 768 768"/);
   assert.match(neonIconMarkup, /<title id="title">Cirque neon spiral<\/title>/);
   assert.doesNotMatch(neonIconMarkup, /id="(?:background|room|tile|rim|ambient|shadow)"/);
   assert.doesNotMatch(neonIconMarkup, /<rect\b|<ellipse\b/);
