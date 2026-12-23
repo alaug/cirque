@@ -78,6 +78,7 @@ nav .primary svg { color: inherit; }
 .back-btn svg { width: 24px; height: 24px; }
 .screen-content { padding: 20px; overflow: auto; touch-action: pan-y; flex: 1; min-height: 0; }
 #game { max-width: 650px; touch-action: none; }
+.game-screen, .game-screen * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #game-content { display: grid; grid-template-rows: auto minmax(0,1fr) auto; padding: 0 20px max(12px,env(safe-area-inset-bottom)); overflow: hidden; }
 .game-hud { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 16px 0 4px; text-align: center; }
 .game-hud div { min-width: 72px; color: var(--ink); text-transform: uppercase; font-size: 13px; letter-spacing: .1em; font-weight: 700; }

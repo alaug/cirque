@@ -154,6 +154,7 @@ function showScreen(name) {
   }
   const changed = activeScreen !== name;
   activeScreen = name;
+  document.documentElement.classList.toggle('game-screen', name === 'game');
   if (name === 'home') {
     homeLayout = null;
     homeStarted = null;
@@ -199,6 +200,9 @@ for (const tab of document.querySelectorAll('[role=tab]')) {
 window.addEventListener('popstate', () => showScreen(screenFromHash()));
 window.addEventListener('hashchange', () => {
   if (screenFromHash() !== activeScreen) showScreen(screenFromHash());
+});
+window.addEventListener('contextmenu', e => {
+  if (activeScreen === 'game') e.preventDefault();
 });
 
 function resize() {

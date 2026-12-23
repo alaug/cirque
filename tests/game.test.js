@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const zlib = require('node:zlib');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8');
 const homeMarkup = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -12,6 +13,7 @@ const neonIconMarkup = fs.readFileSync(path.join(__dirname, '..', 'cirque-spiral
 
 function setup(saved = null) {
   const elements = new Map();
+  const rootClasses = new Set(), windowEvents = new Map();
   function element(id) {
     if (!elements.has(id)) {
       const classes = new Set();
@@ -86,9 +88,9 @@ function setup(saved = null) {
         const pen = drawingPen();
         return { getContext: () => pen };
       },
-      documentElement: { classList: { toggle() {} } }
+      documentElement: { classList: { toggle(name, force) { if (force) rootClasses.add(name); else rootClasses.delete(name); } } }
     },
-    window: { addEventListener() {} }, getComputedStyle: () => ({ fontFamily: 'sans-serif' }),
+    window: { addEventListener(name, handler) { windowEvents.set(name, handler); } }, getComputedStyle: () => ({ fontFamily: 'sans-serif' }),
     localStorage: storage, DOMException, Path2D: class {
       constructor(path) { this.path = path; }
       moveTo() {} lineTo() {} closePath() {}
@@ -105,6 +107,9 @@ function setup(saved = null) {
   if (game) game.next = Infinity;
   return {
     game, clock, element, lines, orbit, storage, motion, clips, alphas, fills, strokes, images, rotations, scales, gradients, translates,
+    rootClasses,
+    showScreen: name => vm.runInContext(`showScreen('${name}')`, context),
+    dispatchWindow(name, event) { windowEvents.get(name)?.(event); },
     neonImage: () => vm.runInContext('neonSpiralImage', context),
     advance: now => vm.runInContext(`advance(${now})`, context),
     angle: () => vm.runInContext('angle', context),
@@ -357,6 +362,44 @@ test('the Apple touch icon is linked and published as an opaque 180x180 PNG', ()
   assert.equal(icon.readUInt32BE(16), 180);
   assert.equal(icon.readUInt32BE(20), 180);
   assert.equal(icon[25], 2);
+
+  const chunks = [];
+  for (let offset = 8; offset < icon.length;) {
+    const length = icon.readUInt32BE(offset);
+    if (icon.toString('ascii', offset + 4, offset + 8) === 'IDAT') chunks.push(icon.subarray(offset + 8, offset + 8 + length));
+    offset += length + 12;
+  }
+  const data = zlib.inflateSync(Buffer.concat(chunks)), stride = 180 * 3;
+  let previous = Buffer.alloc(stride), minX = 180, minY = 180, maxX = 0, maxY = 0;
+  for (let y = 0; y < 180; y++) {
+    const start = y * (stride + 1), filter = data[start], row = Buffer.alloc(stride);
+    assert.ok(filter <= 4);
+    for (let x = 0; x < stride; x++) {
+      const left = x >= 3 ? row[x - 3] : 0, up = previous[x], corner = x >= 3 ? previous[x - 3] : 0;
+      let prediction = 0;
+      if (filter === 1) prediction = left;
+      if (filter === 2) prediction = up;
+      if (filter === 3) prediction = Math.floor((left + up) / 2);
+      if (filter === 4) {
+        const p = left + up - corner, a = Math.abs(p - left), b = Math.abs(p - up), c = Math.abs(p - corner);
+        prediction = a <= b && a <= c ? left : b <= c ? up : corner;
+      }
+      row[x] = (data[start + 1 + x] + prediction) & 255;
+    }
+    for (let x = 0; x < 180; x++) {
+      const colors = row.subarray(x * 3, x * 3 + 3);
+      if (Math.max(...colors) > 100 && Math.max(...colors) - Math.min(...colors) > 60) {
+        minX = Math.min(minX, x); minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+      }
+    }
+    if (y === 5) assert.deepEqual([...row.subarray(15, 18)], [11, 15, 24]);
+    previous = row;
+  }
+  // Colored-pixel bounds of the previous artwork at the same canvas size.
+  const originalArtwork = { width: 90, height: 93 };
+  assert.ok(Math.abs(maxX - minX + 1 - originalArtwork.width * 1.2) <= 1);
+  assert.ok(Math.abs(maxY - minY + 1 - originalArtwork.height * 1.2) <= 1);
 });
 
 test('the neon SVG keeps the central spiral and its glow without the tile or surrounding background', () => {
@@ -414,6 +457,21 @@ test('all game footer buttons and their labels suppress text selection and touch
   assert.match(homeMarkup, /<footer>[\s\S]*?<button id="add-time"[\s\S]*?<button id="fire">Fire<\/button>[\s\S]*?<button id="explode"[\s\S]*?<\/footer>/);
   assert.match(styles, /footer button\s*\{[^}]*touch-action: none;/);
   assert.match(styles, /footer button, footer button \*\s*\{[^}]*-webkit-user-select: none; user-select: none; -webkit-touch-callout: none;/);
+});
+
+test('the game view blocks copy and context menus without affecting other screens', () => {
+  assert.match(styles, /\.game-screen, \.game-screen \*\s*\{[^}]*-webkit-user-select: none; user-select: none; -webkit-touch-callout: none;/);
+  const { rootClasses, showScreen, dispatchWindow } = setup();
+  assert.equal(rootClasses.has('game-screen'), true);
+  let prevented = false;
+  dispatchWindow('contextmenu', { preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+
+  showScreen('home');
+  assert.equal(rootClasses.has('game-screen'), false);
+  prevented = false;
+  dispatchWindow('contextmenu', { preventDefault() { prevented = true; } });
+  assert.equal(prevented, false);
 });
 
 test('holding game controls suppresses context menus without changing their button behavior', () => {
