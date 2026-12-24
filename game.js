@@ -291,12 +291,13 @@ function start() {
   game = {
     ...profiles[data.difficulty], start: now, deadline: now + 30, direction: 1,
     usedPowerUp: false, powerUps: { addTime: powerUpLimit, explode: powerUpLimit },
-    score: 0, targets: [], shots: [], bursts: [], offset: Math.random() * tau,
+    score: 0, streak: 0, bestStreak: 0, multiplier: 1, targets: [], shots: [], bursts: [], offset: Math.random() * tau,
     ready: now, input: null, release: null, armIndex: 1, exploding: false,
     next: now + entranceDuration, initialSpawns: 6
   };
   for (const id of ['fire', 'explode']) $(id).classList.remove('charging');
   updatePowerUps();
+  updateStreak();
   resize();
   data.played++;
   data.difficulties[data.difficulty]++;
@@ -313,6 +314,17 @@ function updatePowerUps() {
     $(id).disabled = count === 0;
   }
 }
+function updateStreak() {
+  game.multiplier = game.streak >= 6 ? 3 : game.streak >= 3 ? 2 : 1;
+  $('streak').textContent = game.streak;
+  $('multiplier').textContent = `${game.multiplier}×`;
+  $('multiplier').classList.toggle('active', game.multiplier > 1);
+}
+function resetStreak() {
+  if (!game.streak) return;
+  game.streak = 0;
+  updateStreak();
+}
 function finish(now, timeout) {
   const elapsed = now - game.start;
   data.longest = Math.max(data.longest, elapsed);
@@ -321,6 +333,7 @@ function finish(now, timeout) {
   save();
   $('result').textContent = `${game.score} ${game.score === 1 ? 'point' : 'points'}`;
   $('summary').textContent = `${duration(elapsed)} · Best: ${data.best}`;
+  $('best-streak').textContent = `Best streak: ${game.bestStreak} ${game.bestStreak === 1 ? 'hit' : 'hits'}`;
   game = null;
   for (const id of ['fire', 'explode']) $(id).classList.remove('charging');
   if (timeout) {
@@ -373,21 +386,33 @@ function step(now) {
     g.next = now + (g.initialSpawns ? targetStagger : g.interval);
   }
   g.bursts = g.bursts.filter(b => now - b.hit < .55);
+  let missed = false;
   g.shots = g.shots.filter(shot => {
     if (now < shot.launch) return true;
     const p = position(shot, now);
-    if (Math.hypot(p.x, p.y) > orbit + 32) return false;
+    if (Math.hypot(p.x, p.y) <= orbit + 32) return true;
+    missed = true;
+    return false;
+  });
+  if (missed && !g.tutorial) resetStreak();
+  g.shots = g.shots.filter(shot => {
+    if (now < shot.launch) return true;
+    const p = position(shot, now);
     for (const t of g.targets) {
       const r = radius(t, now);
       const target = targetPosition(t, now);
       const dx = Math.max(0, Math.abs(p.x - target.x) - 5 * scale);
       const dy = Math.max(0, Math.abs(p.y - target.y) - 5 * scale);
       if (!r || dx * dx + dy * dy > r * r) continue;
-      const reward = points(2 * r);
+      let reward = points(2 * r);
       if (g.tutorial) {
         g.hit = true;
         $('tutorial-prompt').textContent = 'Nice! You hit the target.';
       } else {
+        g.streak++;
+        g.bestStreak = Math.max(g.bestStreak, g.streak);
+        updateStreak();
+        reward *= g.multiplier;
         g.score += reward;
         if (g.score > data.best) {
           data.best = g.score;

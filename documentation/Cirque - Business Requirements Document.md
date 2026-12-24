@@ -60,6 +60,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 * **Scoring Logic:** Point distribution follows an inverse scale proportional to target size at the time of impact:
   * Smaller target diameter \= Higher score payout (maximum reward at \~0–5px).
   * Larger target diameter \= Lower score payout (baseline reward at \~16–20px).
+* **Streak Multiplier:** Consecutive hits build a streak: the third hit earns 2× points, the sixth earns 3×, and the multiplier stays capped at 3×. The multiplier applies to the hit that reaches each threshold, including the displayed reward and high score. A projectile that leaves the board without hitting resets the streak to 0 and the multiplier to 1×; a target expiring does not. Each Explode projectile is resolved separately; misses in the same frame reset the streak before that frame's hits are counted. The HUD shows the current streak and multiplier near Score, and Game Over shows the best streak for that run. A new run resets both.
 
 ## **3.5 Game Timer**
 

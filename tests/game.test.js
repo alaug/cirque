@@ -160,8 +160,8 @@ function setup(saved = null) {
       return vm.runInContext(`position(testShot, ${now})`, context);
     },
     tutorialGeometry: arm => vm.runInContext(`releaseGeometry(${arm})`, context),
-    hitAt(now) {
-      game.targets.push({ slot: 0, born: now - .5, x: 1, y: 0, color: 0 });
+    hitAt(now, age = .5) {
+      game.targets.push({ slot: 0, born: now - age, x: 1, y: 0, color: 0 });
       game.shots.push({ radius: orbit, angle: vm.runInContext(`ringAngle(${now})`, context), speed: 0, launch: now });
     }
   };
@@ -659,6 +659,104 @@ test('a hit preserves time added by the power-up and can exceed 30 seconds', () 
   assert.equal(element('time').textContent, 37);
 });
 
+test('three and six consecutive hits apply 2x and 3x to the hit and HUD, with a 3x cap', () => {
+  assert.match(homeMarkup, /<strong id="score">0<\/strong><span class="streak" aria-live="polite">Streak <span id="streak">0<\/span> · <span id="multiplier">1×<\/span>/);
+  assert.match(homeMarkup, /<p id="best-streak"><\/p>/);
+  const { game, element, advance, hitAt, storage } = setup();
+  assert.equal(game.streak, 0);
+  assert.equal(game.bestStreak, 0);
+  assert.equal(game.multiplier, 1);
+  assert.equal(element('streak').textContent, 0);
+  assert.equal(element('multiplier').textContent, '1×');
+  assert.equal(element('multiplier').classList.contains('active'), false);
+  for (const [index, [multiplier, total]] of [[1, 1], [1, 2], [2, 4], [2, 6], [2, 8], [3, 11], [3, 14]].entries()) {
+    hitAt(index + 1, 2);
+    advance(index + 1);
+    assert.equal(game.streak, index + 1);
+    assert.equal(game.bestStreak, index + 1);
+    assert.equal(game.multiplier, multiplier);
+    assert.equal(game.score, total);
+    assert.equal(element('score').textContent, total);
+    assert.equal(element('streak').textContent, index + 1);
+    assert.equal(element('multiplier').textContent, `${multiplier}×`);
+    assert.equal(element('multiplier').classList.contains('active'), multiplier > 1);
+    assert.equal(game.bursts.at(-1).reward, multiplier);
+  }
+  assert.equal(JSON.parse(storage.value).best, 14);
+});
+
+test('a missed projectile resets the current streak, but expired targets and canceled charges do not', () => {
+  const { game, clock, element, orbit, advance, hitAt, charge, release } = setup();
+  hitAt(1, 2);
+  advance(1);
+  hitAt(2, 2);
+  advance(2);
+  game.targets.push({ slot: 1, born: 0, x: 0, y: 1, color: 0 });
+  advance(game.life);
+  assert.equal(game.streak, 2);
+  assert.equal(game.targets.length, 0);
+  clock.now = 9000;
+  charge('cancel');
+  release('cancel', true);
+  assert.equal(game.streak, 2);
+
+  game.shots.push({ radius: orbit + 33, angle: 0, speed: 0, launch: 10 });
+  advance(10);
+  assert.equal(game.streak, 0);
+  assert.equal(game.bestStreak, 2);
+  assert.equal(game.multiplier, 1);
+  assert.equal(element('streak').textContent, 0);
+  assert.equal(element('multiplier').textContent, '1×');
+  assert.equal(element('multiplier').classList.contains('active'), false);
+  assert.equal(game.score, 2);
+
+  hitAt(11, 2);
+  advance(11);
+  assert.equal(game.streak, 1);
+  assert.equal(game.bestStreak, 2);
+  assert.equal(game.score, 3);
+});
+
+test('Explode resolves missed projectiles before same-frame hits, and keeps a hit streak from the prior frame', () => {
+  const { game, orbit, advance, hitAt } = setup();
+  hitAt(1, 2);
+  advance(1);
+  hitAt(2, 2);
+  advance(2);
+  hitAt(3, 2);
+  game.shots.push({ radius: orbit + 33, angle: 0, speed: 0, launch: 3 });
+  advance(3);
+  assert.equal(game.streak, 1);
+  assert.equal(game.bestStreak, 2);
+  assert.equal(game.score, 3);
+  hitAt(4, 2);
+  advance(4);
+  assert.equal(game.streak, 2);
+});
+
+test('game over shows the best streak for the run and retry resets it', () => {
+  const { game, clock, element, advance, hitAt, currentGame } = setup();
+  for (let now = 1; now <= 3; now++) {
+    hitAt(now, 2);
+    advance(now);
+  }
+  game.shots.push({ radius: 1000, angle: 0, speed: 0, launch: 4 });
+  advance(4);
+  assert.equal(game.streak, 0);
+  assert.equal(game.bestStreak, 3);
+  clock.now = game.deadline * 1000;
+  advance(game.deadline);
+  assert.equal(element('over').hidden, false);
+  assert.equal(element('best-streak').textContent, 'Best streak: 3 hits');
+
+  element('retry').onclick();
+  assert.equal(currentGame().streak, 0);
+  assert.equal(currentGame().bestStreak, 0);
+  assert.equal(currentGame().multiplier, 1);
+  assert.equal(element('streak').textContent, 0);
+  assert.equal(element('multiplier').textContent, '1×');
+});
+
 test('without a hit the clock still expires at 30 seconds', () => {
   const { game, element, advance } = setup();
   advance(29);
@@ -669,6 +767,7 @@ test('without a hit the clock still expires at 30 seconds', () => {
   assert.equal(game.score, 0);
   assert.equal(element('over').hidden, false);
   assert.equal(element('game-content').hidden, true);
+  assert.equal(element('best-streak').textContent, 'Best streak: 0 hits');
 });
 
 test('Medium is the default, while saved and newly selected difficulties are honored', () => {

@@ -32,7 +32,7 @@
       <div class="screen-content" id="game-content">
         <div class="game-hud">
           <div>Time<strong id="time">30</strong></div>
-          <div>Score<strong id="score">0</strong></div>
+          <div>Score<strong id="score">0</strong><span class="streak" aria-live="polite">Streak <span id="streak">0</span> · <span id="multiplier">1×</span></span></div>
         </div>
         <div id="board"></div>
         <footer>
@@ -45,6 +45,7 @@
         <h3>Game over</h3>
         <strong id="result"></strong>
         <p id="summary"></p>
+        <p id="best-streak"></p>
         <button class="primary" id="retry">Play again</button>
         <button id="back">Home</button>
       </div>
@@ -90,6 +91,7 @@
           <p>Tap +Time to add 10 seconds to the clock. Press R to change shot direction.</p>
           <p>Hold Explode to charge all five arms, then release to fire them together. You get five uses each of +Time and Explode per game.</p>
           <p>Targets move around the outer ring. They spin into view, stop spinning at full size, and spin back out as they shrink. Aim for a smaller target to earn more points.</p>
+          <p>Three consecutive hits earn 2× points; six earn 3×. A missed shot resets the streak, but an expired target does not.</p>
           <p>Difficulty changes the aiming guide and target limit: Easy shows the full line and allows 15 targets; Medium (default) shows half the line and allows 11; Hard hides the line and allows 7.</p>
         </div>
       </div>

@@ -82,6 +82,9 @@ nav .primary svg { color: inherit; }
 #game-content { display: grid; grid-template-rows: auto minmax(0,1fr) auto; padding: 0 20px max(12px,env(safe-area-inset-bottom)); overflow: hidden; }
 .game-hud { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 16px 0 4px; text-align: center; }
 .game-hud div { min-width: 72px; color: var(--ink); text-transform: uppercase; font-size: 13px; letter-spacing: .1em; font-weight: 700; }
+.streak { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; letter-spacing: .02em; text-transform: none; white-space: nowrap; }
+.streak span { color: var(--accent); }
+.streak span.active { color: var(--fire-accent); }
 strong { display: block; font-size: 34px; line-height: 1.2; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 #time.urgent { color: #ee4266; }
 #board { width: min(100%,620px); height: 100%; min-height: 0; justify-self: center; }
