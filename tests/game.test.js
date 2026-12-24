@@ -138,7 +138,9 @@ function setup(saved = null) {
     spawn: now => vm.runInContext(`spawn(${now})`, context),
     draw: now => vm.runInContext(`draw(${now})`, context),
     targetSprite: color => vm.runInContext(`targetSprite('${color}')`, context),
+    bonusTargetSprite: () => vm.runInContext('bonusTargetSprite()', context),
     drawTarget: (color, burst) => vm.runInContext(`targetSpiral(0, 0, 20, 0, '${color}', ${burst})`, context),
+    drawBonusTarget: (burst = 0) => vm.runInContext(`targetSpiral(0, 0, 20, 0, '#6640ed', ${burst}, true)`, context),
     palettes: () => Array.from(vm.runInContext('[palette, neon]', context), colors => Array.from(colors)),
     drawHome: now => vm.runInContext(`drawHomeSpirals(${now})`, context),
     updateHome: now => vm.runInContext(`updateHomeSpirals(${now})`, context),
@@ -626,6 +628,83 @@ test('target colors keep cycling by slot in both themes', () => {
     ['#22eafa', '#398aff', '#af56ff', '#ff40ea', '#ff3487', '#ff9e4b', '#ff3487', '#af56ff']
   ]);
   for (const target of game.targets) assert.equal(target.color, target.slot % 8);
+});
+
+test('after the opening targets, every eighth spawn introduces one full spiral icon target', () => {
+  const { game, spawn } = setup({ difficulty: 'Easy' });
+  assert.equal(game.spawnsSinceBonus, 0);
+  for (let i = 0; i < 6; i++) {
+    assert.equal(spawn(0), true);
+    assert.equal(game.targets.at(-1).bonus, false);
+    game.initialSpawns--;
+  }
+  for (let i = 1; i <= 7; i++) {
+    spawn(0);
+    assert.equal(game.targets.at(-1).bonus, false);
+  }
+  spawn(0);
+  assert.equal(game.targets.at(-1).bonus, true);
+  assert.equal(game.spawnsSinceBonus, 0);
+  assert.equal(game.targets.filter(target => target.bonus).length, 1);
+  game.targets.shift();
+  spawn(0);
+  assert.equal(game.targets.at(-1).bonus, false);
+  assert.equal(game.targets.filter(target => target.bonus).length, 1);
+  assert.equal(game.spawnsSinceBonus, 0);
+  game.targets = [];
+  for (let i = 1; i <= 8; i++) spawn(0);
+  assert.equal(game.targets.filter(target => target.bonus).length, 1);
+});
+
+test('bonus targets reuse all five main spiral arms and their Neon treatment, including in bursts', () => {
+  const { game, element, drawBonusTarget, bonusTargetSprite, images, palettes } = setup();
+  const standard = bonusTargetSprite();
+  assert.equal(bonusTargetSprite(), standard);
+  assert.equal(standard.width, 132);
+  const armPaths = Array.from(iconMarkup.matchAll(/<path[^>]* d="([^"]+)"/g), match => match[1]);
+  assert.equal(armPaths.length, 5);
+  const pen = standard.getContext('2d');
+  assert.deepEqual(pen.fills.map(entry => entry.path.path), armPaths);
+  assert.deepEqual(pen.strokes.map(entry => entry.path.path), armPaths);
+  assert.equal(new Set(pen.fills.map(entry => entry.color)).size, 5);
+  for (const [index, entry] of pen.fills.entries()) {
+    assert.equal(entry.color, pen.strokes[index].color);
+    assert.deepEqual(entry.color.stops, [[0, '#4c1688'], [.44, '#ed39a4'], [.76, '#ff8017'], [1, '#ffd900']]);
+  }
+  drawBonusTarget();
+  assert.equal(images.at(-1).image, standard);
+  assert.equal(images.at(-1).width, 44);
+  drawBonusTarget(.5);
+  assert.equal(images.at(-1).image, standard);
+  assert.ok(images.at(-1).width > 44);
+
+  element('theme-Neon').onclick();
+  const neon = bonusTargetSprite();
+  assert.notEqual(neon, standard);
+  assert.equal(bonusTargetSprite(), neon);
+  const neonPen = neon.getContext('2d');
+  assert.deepEqual(neonPen.fills.map(entry => entry.path.path), armPaths);
+  assert.deepEqual(neonPen.strokes.map(entry => entry.path.path), armPaths.flatMap(path => [path, path, path, path]));
+  assert.notEqual(neonPen.fills[0].color, palettes()[1][0]);
+  drawBonusTarget();
+  assert.equal(images.at(-1).image, neon);
+  assert.equal(game.targets.length, 0);
+});
+
+test('bonus targets award 15 base points at any size and use the current streak multiplier', () => {
+  const { game, element, advance, hitAt, storage } = setup();
+  for (const [now, age, multiplier] of [[1, .5, 1], [2, 2, 1], [3, 8.5, 2]]) {
+    hitAt(now, age);
+    game.targets.at(-1).bonus = true;
+    advance(now);
+    assert.equal(game.bursts.at(-1).reward, 15 * multiplier);
+    assert.equal(game.bursts.at(-1).bonus, true);
+  }
+  assert.equal(game.score, 60);
+  assert.equal(game.streak, 3);
+  assert.equal(element('score').textContent, 60);
+  assert.equal(JSON.parse(storage.value).best, 60);
+  assert.equal(game.deadline, 39);
 });
 
 test('each hit adds three seconds to the current deadline', () => {

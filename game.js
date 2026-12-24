@@ -96,6 +96,8 @@ const releaseDuration = .18;
 const regrowDuration = .22;
 const tipLength = 15;
 const powerUpLimit = 5;
+const bonusTargetPoints = 15;
+const bonusTargetInterval = 8;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const homeClearance = height => height < 360 ? 6 : 8;
 const homeMinimumSize = 20;
@@ -252,7 +254,15 @@ function spawn(now) {
   if (!free.length) return;
   const slot = free[Math.floor(Math.random() * free.length)];
   const a = slot * tau / 15 + game.offset;
-  game.targets.push({ slot, born: now, x: cos(a), y: sin(a), color: slot % 8 });
+  let bonus = false;
+  if (!game.tutorial && !game.initialSpawns && !game.targets.some(t => t.bonus)) {
+    game.spawnsSinceBonus++;
+    if (game.spawnsSinceBonus >= bonusTargetInterval) {
+      bonus = true;
+      game.spawnsSinceBonus = 0;
+    }
+  }
+  game.targets.push({ slot, born: now, x: cos(a), y: sin(a), color: slot % 8, bonus });
   return true;
 }
 function resetTutorial() {
@@ -293,7 +303,7 @@ function start() {
     usedPowerUp: false, powerUps: { addTime: powerUpLimit, explode: powerUpLimit },
     score: 0, streak: 0, bestStreak: 0, multiplier: 1, targets: [], shots: [], bursts: [], offset: Math.random() * tau,
     ready: now, input: null, release: null, armIndex: 1, exploding: false,
-    next: now + entranceDuration, initialSpawns: 6
+    next: now + entranceDuration, initialSpawns: 6, spawnsSinceBonus: 0
   };
   for (const id of ['fire', 'explode']) $(id).classList.remove('charging');
   updatePowerUps();
@@ -368,7 +378,8 @@ function targetPosition(t, now) {
   const a = ringAngle(now), x = t.x * orbit, y = t.y * orbit;
   return { x: x * cos(a) - y * sin(a), y: x * sin(a) + y * cos(a) };
 }
-function points(diameter) {
+function points(diameter, bonus = false) {
+  if (bonus) return bonusTargetPoints;
   return Math.round(10 - 9 * clamp((diameter - 5) / 15));
 }
 function position(shot, now) {
@@ -404,7 +415,7 @@ function step(now) {
       const dx = Math.max(0, Math.abs(p.x - target.x) - 5 * scale);
       const dy = Math.max(0, Math.abs(p.y - target.y) - 5 * scale);
       if (!r || dx * dx + dy * dy > r * r) continue;
-      let reward = points(2 * r);
+      let reward = points(2 * r, t.bonus);
       if (g.tutorial) {
         g.hit = true;
         $('tutorial-prompt').textContent = 'Nice! You hit the target.';
@@ -952,6 +963,21 @@ function targetSprite(color) {
   sprites.set(color, sprite);
   return sprite;
 }
+function bonusTargetSprite() {
+  const key = `bonus-${data.theme}`;
+  if (sprites.has(key)) return sprites.get(key);
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 132;
+  const pen = sprite.getContext('2d');
+  pen.translate(66, 66);
+  targetSpiralTransform(pen, sprite.width);
+  for (const [index, arm] of spiralArms.entries()) {
+    if (data.theme === 'Neon') paintNeonArm(pen, arm, index);
+    else paintArm(pen, arm, armGradient(pen, arm));
+  }
+  sprites.set(key, sprite);
+  return sprite;
+}
 function targetSpiralTransform(pen, size) {
   pen.translate(-size / 2, -size / 2);
   pen.scale(size / 568, size / 568);
@@ -972,13 +998,16 @@ function burstTargetArms(pen, r, burst, color) {
     pen.restore();
   }
 }
-function targetSpiral(x, y, r, a, color, burst = 0) {
+function targetSpiral(x, y, r, a, color, burst = 0, bonus = false) {
   if (r <= 0) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(a);
   ctx.globalAlpha = 1 - burst;
-  if (burst) {
+  if (bonus) {
+    const size = r * 2.2 * (1 + burst * .45);
+    ctx.drawImage(bonusTargetSprite(), -size / 2, -size / 2, size, size);
+  } else if (burst) {
     burstTargetArms(ctx, r, burst, color);
   } else {
     const half = r * 1.1;
@@ -1028,7 +1057,7 @@ function draw(now) {
   }
   for (const t of game.targets) {
     const target = targetPosition(t, now);
-    targetSpiral(target.x, target.y, radius(t, now), targetAngle(t, now), colors[t.color]);
+    targetSpiral(target.x, target.y, radius(t, now), targetAngle(t, now), colors[t.color], 0, t.bonus);
   }
   for (const shot of game.shots) {
     drawProjectile(shot, now, spiralStops[0][1]);
@@ -1036,8 +1065,8 @@ function draw(now) {
   for (const b of game.bursts) {
     const age = (now - b.hit) / .55;
     const { x, y } = targetPosition(b, b.hit);
-    targetSpiral(x, y, b.r, targetAngle(b, b.hit), colors[b.color], age);
-    ctx.fillStyle = colors[b.color];
+    targetSpiral(x, y, b.r, targetAngle(b, b.hit), colors[b.color], age, b.bonus);
+    ctx.fillStyle = b.bonus ? (dark ? '#ffd900' : '#b63a12') : colors[b.color];
     ctx.font = `bold 18px ${fontFamily}`;
     ctx.textAlign = 'center';
     ctx.globalAlpha = 1 - age;

@@ -38,7 +38,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 
 * **Spawning Bounds:** Targets spawn circumferentially around the central spiral pattern and continue moving clockwise with the outer guide after spawning.
 * **Scale-In Animation:** No targets are visible at game start. The first six enter one by one after the centerpiece entrance, then normal spawning resumes. Each target scales from an initial radius of 0px up to a maximum radius of 20px over 1.1 seconds, then holds at full size.
-* **Target Artwork:** Each target spins clockwise into view as a miniature of the icon's five sweeping spiral arms and remains still at full size. All five arms use one solid color per target, retaining the existing Standard and Neon slot color patterns without gradients.
+* **Target Artwork:** Regular targets spin clockwise into view as miniatures of the icon's five sweeping spiral arms and remain still at full size. All five arms use one solid color per target, retaining the existing Standard and Neon slot color patterns without gradients. After the initial six targets, every eighth subsequent spawn is a special target depicting the full spiral icon with all five arms in their gradient, or glowing Neon treatment. At most one special target can be active at a time.
 * **Concurrency Cap:** Easy allows at most 15 targets, Medium at most 11, and Hard at most 7, including targets that are visible or animating.
 * **Despawn Mechanism:** If unhit within their active window, targets shrink to 0px and reverse their entrance spin counterclockwise over the difficulty's final-shrink window before unmounting from memory.
 
@@ -60,6 +60,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 * **Scoring Logic:** Point distribution follows an inverse scale proportional to target size at the time of impact:
   * Smaller target diameter \= Higher score payout (maximum reward at \~0–5px).
   * Larger target diameter \= Lower score payout (baseline reward at \~16–20px).
+  * The special full spiral icon target awards 15 base points regardless of size; the current streak multiplier also applies.
 * **Streak Multiplier:** Consecutive hits build a streak: the third hit earns 2× points, the sixth earns 3×, and the multiplier stays capped at 3×. The multiplier applies to the hit that reaches each threshold, including the displayed reward and high score. A projectile that leaves the board without hitting resets the streak to 0 and the multiplier to 1×; a target expiring does not. Each Explode projectile is resolved separately; misses in the same frame reset the streak before that frame's hits are counted. The HUD shows the current streak and multiplier near Score, and Game Over shows the best streak for that run. A new run resets both.
 
 ## **3.5 Game Timer**
