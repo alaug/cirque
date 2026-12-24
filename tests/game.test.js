@@ -28,6 +28,7 @@ function setup(saved = null) {
         getAttribute(name) { return this.attributes[name] ?? null; }, focus() {},
         replaceChildren(...children) { this.children = children; },
         append(...children) { this.children.push(...children); },
+        querySelector(selector) { return element(`${id}-${selector.slice(1)}`); },
         setPointerCapture(pointerId) { this.pointerId = pointerId; },
         getBoundingClientRect: () => ({ x: 0, y: 0, width: 400, height: 400 })
       });
@@ -42,6 +43,13 @@ function setup(saved = null) {
     });
   }
   element('home').querySelector = selector => element(selector === '.brand' ? 'home-brand' : 'home-nav');
+  const tutorialTabs = [element('basics-tab'), element('tips-tab')];
+  for (const [index, tab] of tutorialTabs.entries()) {
+    tab.parentElement = { querySelectorAll: () => tutorialTabs };
+    tab.setAttribute('aria-controls', index === 0 ? 'basics' : 'tips');
+  }
+  element('tips').hidden = true;
+  element('tutorial-board').getBoundingClientRect = () => ({ x: 20, y: 120, width: 360, height: 260 });
   element('logo').setAttribute('src', 'cirque-spiral.svg');
   element('home-brand').getBoundingClientRect = () => ({ x: 100, y: 60, width: 200, height: 60 });
   element('home-nav').getBoundingClientRect = () => ({ x: 75, y: 160, width: 250, height: 180 });
@@ -101,10 +109,11 @@ function setup(saved = null) {
       constructor(path) { this.path = path; }
       moveTo() {} lineTo() {} closePath() {}
     },
+    Element: class { closest() { return null; } },
     Image: class { constructor() { this.complete = false; this.naturalWidth = 0; } },
     ResizeObserver: class { observe() {} }, matchMedia: () => motion,
     performance: { now: () => clock.now }, requestAnimationFrame() {}, devicePixelRatio: 1,
-    history: { state: null, replaceState(state) { this.state = state; } },
+    history: { state: null, replaceState(state) { this.state = state; }, pushState(state) { this.state = state; } },
     location: { hash: '#play', href: 'http://localhost/#play' }
   });
   vm.runInContext(source, context);
@@ -146,6 +155,11 @@ function setup(saved = null) {
     currentGame: () => vm.runInContext('game', context),
     charge: (input, exploding = false) => vm.runInContext(`charge('${input}', ${exploding})`, context),
     release: (input, cancel = false) => vm.runInContext(`release('${input}', ${cancel})`, context),
+    position: (shot, now) => {
+      context.testShot = shot;
+      return vm.runInContext(`position(testShot, ${now})`, context);
+    },
+    tutorialGeometry: arm => vm.runInContext(`releaseGeometry(${arm})`, context),
     hitAt(now) {
       game.targets.push({ slot: 0, born: now - .5, x: 1, y: 0, color: 0 });
       game.shots.push({ radius: orbit, angle: vm.runInContext(`ringAngle(${now})`, context), speed: 0, launch: now });
@@ -724,6 +738,127 @@ test('Stats starts difficulty counts at zero for legacy board-size data while re
   partial.showStats();
   assert.deepEqual(partial.element('difficulties').children.map(item =>
     item.children.map(child => child.textContent)), [[0, 'Easy'], [1, 'Medium'], [4, 'Hard']]);
+});
+
+test('the tutorial shows the game spiral and Fire, then introduces a target for the next arm after five fires', () => {
+  assert.match(homeMarkup, /<p id="tutorial-prompt" aria-live="polite">Hit Fire 5 times\.<\/p>\s*<div id="tutorial-board" aria-hidden="true"><\/div>\s*<button id="tutorial-fire">Fire<\/button>/);
+  assert.match(styles, /#tutorial-board\s*\{[^}]*width: min\(100%,360px\)/);
+  assert.match(styles, /#tutorial-fire\.charging\s*\{[^}]*color: var\(--fire-accent\)/);
+  const { clock, element, showScreen, currentGame, storage, advance, draw, images, palettes, targetSprite,
+    targetPosition, position, tutorialGeometry, ringAngle } = setup();
+  showScreen('tutorial');
+  let game = currentGame();
+  assert.equal(game.tutorial, true);
+  assert.equal(game.targets.length, 0);
+  assert.equal(element('tutorial-prompt').textContent, 'Hit Fire 5 times.');
+  assert.equal(element('tutorial-fire').classList.contains('charging'), false);
+  const saved = storage.value;
+  const button = element('tutorial-fire');
+  for (let i = 1; i <= 5; i++) {
+    clock.now = i * 1000;
+    button.onpointerdown({ button: 0, pointerId: i });
+    assert.equal(game.input, i);
+    assert.equal(button.classList.contains('charging'), true);
+    button.onpointerup({ pointerId: i });
+    assert.equal(button.classList.contains('charging'), false);
+    assert.equal(game.fires, i);
+    assert.equal(game.targets.length, i === 5 ? 1 : 0);
+    assert.equal(game.shots.at(-1).armIndex, i % 5);
+  }
+  assert.equal(element('tutorial-prompt').textContent, 'Fire to hit the target.');
+  assert.equal(game.hit, false);
+  assert.equal(game.armIndex, 0);
+  const target = game.targets[0];
+  const nextArm = 1, geometry = tutorialGeometry(nextArm);
+  const distance = Math.sqrt(105 ** 2 - geometry.radius ** 2);
+  assert.equal(game.next, Infinity);
+  assert.equal(ringAngle(5), 0);
+  assert.equal(ringAngle(6), 0);
+  assert.deepEqual(targetPosition(target, 5), targetPosition(target, 6));
+  assert.ok(Math.abs(Math.hypot(target.x, target.y) - 1) < .00001);
+  const targetPoint = targetPosition(target, 5);
+  draw(5.5);
+  assert.ok(images.some(image => image.image === targetSprite(palettes()[0][0])));
+
+  clock.now = 6000;
+  button.onpointerdown({ button: 0, pointerId: 6 });
+  button.onpointerup({ pointerId: 6 });
+  assert.equal(game.armIndex, nextArm);
+  const shot = game.shots.at(-1);
+  assert.equal(shot.armIndex, nextArm);
+  const impact = position(shot, shot.launch + distance / (105 * shot.speed));
+  assert.ok(Math.abs(impact.x - targetPoint.x) < .00001);
+  assert.ok(Math.abs(impact.y - targetPoint.y) < .00001);
+  advance(7);
+  assert.equal(game.hit, true);
+  assert.equal(game.targets.length, 0);
+  assert.equal(game.bursts.length, 1);
+  assert.equal(element('tutorial-prompt').textContent, 'Nice! You hit the target.');
+  assert.equal(storage.value, saved);
+
+  element('try').onclick();
+  game = currentGame();
+  assert.equal(game.tutorial, undefined);
+  assert.equal(game.targets.length, 0);
+  assert.equal(JSON.parse(storage.value).played, 2);
+});
+
+test('tutorial Fire supports cancellation and keyboard or click input, and resets when reopened', () => {
+  const { clock, element, showScreen, currentGame, dispatchWindow } = setup();
+  showScreen('tutorial');
+  const button = element('tutorial-fire');
+  const game = currentGame();
+  button.onpointerdown({ button: 2, pointerId: 1 });
+  assert.equal(game.input, null);
+  button.onpointerdown({ button: 0, pointerId: 1 });
+  button.onpointercancel({ pointerId: 1 });
+  assert.equal(game.fires, 0);
+  assert.equal(game.shots.length, 0);
+
+  clock.now = 1000;
+  dispatchWindow('keydown', { code: 'Space', target: button, preventDefault() {} });
+  assert.equal(game.input, 'Space');
+  dispatchWindow('keyup', { code: 'Space' });
+  assert.equal(game.fires, 1);
+
+  clock.now = 2000;
+  dispatchWindow('keydown', { code: 'Enter', target: button, preventDefault() {} });
+  assert.equal(game.input, 'Enter');
+  dispatchWindow('keyup', { code: 'Enter' });
+  assert.equal(game.fires, 2);
+
+  clock.now = 3000;
+  button.onclick({ detail: 0 });
+  assert.equal(game.fires, 3);
+  clock.now = 4000;
+  button.onclick({ detail: 1 });
+  assert.equal(game.fires, 3);
+
+  showScreen('home');
+  assert.equal(currentGame(), null);
+  showScreen('tutorial');
+  assert.notEqual(currentGame(), game);
+  assert.equal(currentGame().fires, 0);
+  assert.equal(element('tutorial-prompt').textContent, 'Hit Fire 5 times.');
+});
+
+test('the tutorial target stays aligned with the next arm when the board resizes', () => {
+  const { clock, element, showScreen, currentGame, dispatchWindow, tutorialGeometry } = setup();
+  showScreen('tutorial');
+  const button = element('tutorial-fire');
+  for (let i = 1; i <= 5; i++) {
+    clock.now = i * 1000;
+    button.onclick({ detail: 0 });
+  }
+  const game = currentGame();
+  const target = game.targets[0];
+  assert.equal(game.targetArm, 1);
+  element('tutorial-board').getBoundingClientRect = () => ({ x: 20, y: 120, width: 300, height: 200 });
+  dispatchWindow('resize');
+  const geometry = tutorialGeometry(game.targetArm);
+  const distance = Math.sqrt(75 ** 2 - geometry.radius ** 2);
+  assert.ok(Math.abs(target.x * 75 - (geometry.radius * Math.cos(geometry.angle) - distance * Math.sin(geometry.angle))) < .00001);
+  assert.ok(Math.abs(target.y * 75 - (geometry.radius * Math.sin(geometry.angle) + distance * Math.cos(geometry.angle))) < .00001);
 });
 
 for (const [difficulty, cap] of [['Easy', 15], ['Medium', 11], ['Hard', 7]]) {

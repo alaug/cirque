@@ -154,6 +154,10 @@ function showScreen(name) {
     $('over').hidden = true;
     $('game-content').hidden = false;
   }
+  if (activeScreen === 'tutorial' && name !== 'tutorial' && game?.tutorial) {
+    $('tutorial-fire').classList.remove('charging');
+    game = null;
+  }
   const changed = activeScreen !== name;
   activeScreen = name;
   document.documentElement.classList.toggle('game-screen', name === 'game');
@@ -169,6 +173,11 @@ function showScreen(name) {
     if (!game && $('over').hidden) start();
     else if (!game && changed) $('retry').focus();
     else resize();
+  } else if (name === 'tutorial' && changed) {
+    if ($('basics').hidden) selectTab($('basics-tab'));
+    resetTutorial();
+    resize();
+    $(name).querySelector('.back-btn').focus({ preventScroll: true });
   } else if (changed) {
     if (name === 'home') $('play').focus({ preventScroll: true });
     else $(name).querySelector('.back-btn').focus({ preventScroll: true });
@@ -184,6 +193,10 @@ function selectTab(button) {
     tab.setAttribute('aria-selected', selected);
     tab.tabIndex = selected ? 0 : -1;
     $(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+  if (activeScreen === 'tutorial') {
+    if ($('basics').hidden && game?.tutorial && game.input !== null) release(game.input, true);
+    resize();
   }
 }
 for (const tab of document.querySelectorAll('[role=tab]')) {
@@ -215,13 +228,16 @@ function resize() {
   canvas.height = Math.round(canvas.clientHeight * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.lineCap = 'round';
-  const rect = $('board').getBoundingClientRect();
+  const tutorial = activeScreen === 'tutorial' && !$('basics').hidden;
+  const rect = $(tutorial ? 'tutorial-board' : 'board').getBoundingClientRect();
+  if (tutorial && (!rect.width || !rect.height)) return;
   cx = rect.x + rect.width / 2;
   cy = rect.y + rect.height / 2;
   const half = Math.min(rect.width, rect.height) / 2;
   orbit = Math.max(1, half - 25);
   hub = orbit * .5;
   scale = Math.min(1, orbit / 112);
+  if (game?.tutorial && game.targets.length) Object.assign(game.targets[0], tutorialTargetPosition());
 }
 new ResizeObserver(resize).observe(document.body);
 window.addEventListener('resize', resize);
@@ -238,6 +254,30 @@ function spawn(now) {
   const a = slot * tau / 15 + game.offset;
   game.targets.push({ slot, born: now, x: cos(a), y: sin(a), color: slot % 8 });
   return true;
+}
+function resetTutorial() {
+  const now = previous = performance.now() / 1000;
+  angle = 0;
+  game = {
+    ...profiles.Medium, start: now, deadline: Infinity, direction: 1, aimFraction: 1,
+    life: Infinity, score: 0, targets: [], shots: [], bursts: [], next: Infinity,
+    ready: now, input: null, release: null, armIndex: 1, exploding: false,
+    tutorial: true, fires: 0, hit: false
+  };
+  $('tutorial-prompt').textContent = 'Hit Fire 5 times.';
+  $('tutorial-fire').classList.remove('charging');
+}
+function tutorialTargetPosition() {
+  const geometry = releaseGeometry(game.targetArm);
+  const distance = Math.sqrt(orbit ** 2 - geometry.radius ** 2);
+  const x = (geometry.radius * cos(geometry.angle) - distance * sin(geometry.angle)) / orbit;
+  const y = (geometry.radius * sin(geometry.angle) + distance * cos(geometry.angle)) / orbit;
+  return { x, y };
+}
+function tutorialTarget(now) {
+  game.targetArm = (game.armIndex + 1) % spiralArms.length;
+  game.targets.push({ slot: 0, born: now, ...tutorialTargetPosition(), color: 0 });
+  $('tutorial-prompt').textContent = 'Fire to hit the target.';
 }
 function start() {
   if (activeScreen !== 'game') {
@@ -308,6 +348,7 @@ function targetAngle(t, now) {
   return targetProgress(t, now) * targetEntranceTurn;
 }
 function ringAngle(now) {
+  if (game?.tutorial) return 0;
   return Math.max(0, now - (game.start + entranceDuration)) * ringSpeed;
 }
 function targetPosition(t, now) {
@@ -327,7 +368,7 @@ function position(shot, now) {
 function step(now) {
   const g = game;
   g.targets = g.targets.filter(t => now < t.born + g.life);
-  if (now >= g.next) {
+  if (!g.tutorial && now >= g.next) {
     if (spawn(now) && g.initialSpawns) g.initialSpawns--;
     g.next = now + (g.initialSpawns ? targetStagger : g.interval);
   }
@@ -343,13 +384,18 @@ function step(now) {
       const dy = Math.max(0, Math.abs(p.y - target.y) - 5 * scale);
       if (!r || dx * dx + dy * dy > r * r) continue;
       const reward = points(2 * r);
-      g.score += reward;
-      if (g.score > data.best) {
-        data.best = g.score;
-        save();
+      if (g.tutorial) {
+        g.hit = true;
+        $('tutorial-prompt').textContent = 'Nice! You hit the target.';
+      } else {
+        g.score += reward;
+        if (g.score > data.best) {
+          data.best = g.score;
+          save();
+        }
+        $('score').textContent = g.score;
+        g.deadline += 3;
       }
-      $('score').textContent = g.score;
-      g.deadline += 3;
       g.bursts.push({ ...t, r, hit: now, reward });
       g.targets.splice(g.targets.indexOf(t), 1);
       return false;
@@ -366,7 +412,7 @@ function advance(now) {
     previous = next;
     step(next);
   }
-  if (game) {
+  if (game && !game.tutorial) {
     const seconds = Math.ceil(game.deadline - now);
     if ($('time').textContent !== String(seconds)) $('time').textContent = seconds;
     $('time').classList.toggle('urgent', seconds <= 5);
@@ -375,14 +421,14 @@ function advance(now) {
 }
 function reverse() {
   advance(performance.now() / 1000);
-  if (!game) return;
+  if (!game || game.tutorial) return;
   game.direction *= -1;
   game.usedPowerUp = true;
 }
 $('add-time').onclick = () => {
   const now = performance.now() / 1000;
   advance(now);
-  if (!game || !game.powerUps.addTime) return;
+  if (!game || game.tutorial || !game.powerUps.addTime) return;
   game.powerUps.addTime--;
   game.deadline += 10;
   game.usedPowerUp = true;
@@ -392,7 +438,7 @@ $('add-time').onclick = () => {
 function charge(input, exploding = false) {
   const now = performance.now() / 1000;
   advance(now);
-  if (!game || game.input !== null || now < game.ready || (exploding && !game.powerUps.explode)) return;
+  if (!game || game.input !== null || now < game.ready || (exploding && (game.tutorial || !game.powerUps.explode))) return;
   if (game.release && !game.exploding) {
     game.armIndex = (game.armIndex + 1) % spiralArms.length;
   }
@@ -401,7 +447,7 @@ function charge(input, exploding = false) {
   game.input = input;
   game.held = now;
   game.release = null;
-  $(exploding ? 'explode' : 'fire').classList.add('charging');
+  $(exploding ? 'explode' : game.tutorial ? 'tutorial-fire' : 'fire').classList.add('charging');
 }
 function release(input, cancel = false) {
   if (!game || input !== game.input) return;
@@ -410,7 +456,7 @@ function release(input, cancel = false) {
   if (!game) return;
   const progress = clamp((now - game.held) / chargeDuration);
   game.input = null;
-  $(game.exploding ? 'explode' : 'fire').classList.remove('charging');
+  $(game.exploding ? 'explode' : game.tutorial ? 'tutorial-fire' : 'fire').classList.remove('charging');
   if (cancel) {
     game.exploding = false;
     spiral.width = 0;
@@ -433,28 +479,42 @@ function release(input, cancel = false) {
     updatePowerUps();
   }
   game.ready = launch + regrowDuration;
+  if (game.tutorial && game.fires < 5) {
+    game.fires++;
+    if (game.fires === 5) tutorialTarget(now);
+  }
 }
 const fire = $('fire');
-for (const button of [$('add-time'), fire, $('explode')]) {
+const tutorialFire = $('tutorial-fire');
+for (const button of [$('add-time'), fire, $('explode'), tutorialFire]) {
   button.oncontextmenu = e => e.preventDefault();
 }
-for (const button of [fire, $('explode')]) {
+for (const button of [fire, $('explode'), tutorialFire]) {
   button.onpointerdown = e => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || (button === tutorialFire ? !game?.tutorial : game?.tutorial)) return;
     button.setPointerCapture(e.pointerId);
     charge(e.pointerId, button.id === 'explode');
   };
   button.onpointerup = e => release(e.pointerId);
   button.onpointercancel = button.onlostpointercapture = e => release(e.pointerId, true);
 }
+tutorialFire.onclick = e => {
+  if ((e?.detail ?? 0) === 0 && game?.tutorial && game.input === null) {
+    charge('tutorial-click');
+    release('tutorial-click');
+  }
+};
 window.addEventListener('blur', () => {
   if (game && game.input !== null) release(game.input, true);
 });
 window.addEventListener('keydown', e => {
   if (!game) return;
-  const explodeKey = e.target === $('explode') && ['Space', 'Enter'].includes(e.code);
-  if (!explodeKey && !['Space', 'KeyR'].includes(e.code)) return;
-  if (e.code === 'Space' && e.target instanceof Element && e.target.closest('button') && e.target !== fire && !explodeKey) return;
+  const fireButton = game.tutorial ? tutorialFire : fire;
+  const tutorialEnter = game.tutorial && e.target === tutorialFire && e.code === 'Enter';
+  const explodeKey = !game.tutorial && e.target === $('explode') && ['Space', 'Enter'].includes(e.code);
+  if (game.tutorial && e.code !== 'Space' && !tutorialEnter) return;
+  if (!tutorialEnter && !explodeKey && !['Space', 'KeyR'].includes(e.code)) return;
+  if (e.code === 'Space' && e.target instanceof Element && e.target.closest('button') && e.target !== fireButton && !explodeKey) return;
   e.preventDefault();
   if (!e.repeat) e.code === 'KeyR' ? reverse() : charge(e.code, explodeKey);
 });
@@ -906,6 +966,7 @@ function draw(now) {
   const colors = targetColors();
   const purple = dark ? '#d982ff' : '#9333ea';
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (activeScreen === 'tutorial' && $('basics').hidden) return;
   if (!game) {
     if (activeScreen === 'home') drawHomeSpirals(now);
     return;

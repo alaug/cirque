@@ -77,6 +77,11 @@
           <button class="tab" id="tips-tab" role="tab" aria-selected="false" aria-controls="tips" tabindex="-1">tips</button>
         </div>
         <div class="tab-panel" id="basics" role="tabpanel" aria-labelledby="basics-tab">
+          <div class="tutorial-demo">
+            <p id="tutorial-prompt" aria-live="polite">Hit Fire 5 times.</p>
+            <div id="tutorial-board" aria-hidden="true"></div>
+            <button id="tutorial-fire">Fire</button>
+          </div>
           <p>The next arm of the spiral turns purple when you hold Fire or Space. Release to fire its tip at a target. Each shot advances to the next arm in sequence. Hit targets to add time on the clock to keep playing.</p>
           <p>Aim along the dotted line when shown. Smaller targets earn more points. Each hit adds 3 seconds to the clock.</p>
           <button class="primary" id="try">Play</button>
