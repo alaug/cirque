@@ -14,11 +14,13 @@ const profiles = {
 };
 const data = {
   theme: 'Standard', difficulty: 'Medium', best: 0, played: 0, longest: 0,
-  plain: 0, last: null, sizes: { Small: 0, Medium: 0, Large: 0 }
+  plain: 0, last: null, difficulties: { Easy: 0, Medium: 0, Hard: 0 }
 };
 const storageKey = 'cirque.v1';
 try {
-  Object.assign(data, JSON.parse(localStorage.getItem(storageKey)));
+  const saved = JSON.parse(localStorage.getItem(storageKey)) || {};
+  Object.assign(data, saved, { difficulties: { ...data.difficulties, ...saved.difficulties } });
+  delete data.sizes;
 } catch (error) {
   if (!(error instanceof DOMException || error instanceof SyntaxError)) throw error;
   document.querySelector('aside').hidden = false;
@@ -62,15 +64,15 @@ function showStats() {
   for (const key of ['best', 'played', 'plain']) $(key).textContent = data[key];
   $('longest').textContent = duration(data.longest);
   $('days').textContent = data.last ? Math.max(0, Math.floor((Date.now() - data.last) / 86400000)) : '—';
-  $('sizes').replaceChildren();
-  for (const [label, games] of Object.entries(data.sizes)) {
+  $('difficulties').replaceChildren();
+  for (const label of Object.keys(profiles)) {
     const item = document.createElement('div');
     const name = document.createElement('span');
     const count = document.createElement('strong');
     name.textContent = label;
-    count.textContent = games;
+    count.textContent = data.difficulties[label];
     item.append(count, name);
-    $('sizes').append(item);
+    $('difficulties').append(item);
   }
 }
 
@@ -257,7 +259,7 @@ function start() {
   updatePowerUps();
   resize();
   data.played++;
-  data.sizes[orbit < 160 ? 'Small' : orbit < 230 ? 'Medium' : 'Large']++;
+  data.difficulties[data.difficulty]++;
   data.last = Date.now();
   save();
   $('score').textContent = '0';

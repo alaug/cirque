@@ -26,6 +26,8 @@ function setup(saved = null) {
         },
         setAttribute(name, value) { this.attributes[name] = value; },
         getAttribute(name) { return this.attributes[name] ?? null; }, focus() {},
+        replaceChildren(...children) { this.children = children; },
+        append(...children) { this.children.push(...children); },
         setPointerCapture(pointerId) { this.pointerId = pointerId; },
         getBoundingClientRect: () => ({ x: 0, y: 0, width: 400, height: 400 })
       });
@@ -80,14 +82,18 @@ function setup(saved = null) {
     getItem() { return this.value; },
     setItem(key, value) { this.value = value; }
   };
+  function createElement(tag) {
+    if (tag === 'canvas') {
+      const pen = drawingPen();
+      return { getContext: () => pen };
+    }
+    return { children: [], textContent: '', append(...children) { this.children.push(...children); } };
+  }
   const motion = { matches: false };
   const context = vm.createContext({
     document: {
       getElementById: element, querySelector: () => canvas, querySelectorAll: () => [],
-      createElement: () => {
-        const pen = drawingPen();
-        return { getContext: () => pen };
-      },
+      createElement,
       documentElement: { classList: { toggle(name, force) { if (force) rootClasses.add(name); else rootClasses.delete(name); } } }
     },
     window: { addEventListener(name, handler) { windowEvents.set(name, handler); } }, getComputedStyle: () => ({ fontFamily: 'sans-serif' }),
@@ -109,6 +115,7 @@ function setup(saved = null) {
     game, clock, element, lines, orbit, storage, motion, clips, alphas, fills, strokes, images, rotations, scales, gradients, translates,
     rootClasses,
     showScreen: name => vm.runInContext(`showScreen('${name}')`, context),
+    showStats: () => vm.runInContext('showStats()', context),
     dispatchWindow(name, event) { windowEvents.get(name)?.(event); },
     neonImage: () => vm.runInContext('neonSpiralImage', context),
     advance: now => vm.runInContext(`advance(${now})`, context),
@@ -667,6 +674,56 @@ test('Medium is the default, while saved and newly selected difficulties are hon
   assert.equal(nextGame.targetCap, 15);
   assert.equal(nextGame.aimFraction, 1);
   assert.equal(savedGame.element('difficulty-Easy').attributes['aria-pressed'], true);
+});
+
+test('Stats shows and persists the number of games started at each difficulty, not board size', () => {
+  assert.match(homeMarkup, /id="difficulties"><\/div>\s*<span>Games by difficulty<\/span>/);
+  const { element, storage, showStats, start } = setup();
+  const breakdown = () => element('difficulties').children.map(item =>
+    item.children.map(child => child.textContent));
+  showStats();
+  assert.deepEqual(breakdown(), [[0, 'Easy'], [1, 'Medium'], [0, 'Hard']]);
+  assert.equal(element('played').textContent, 1);
+
+  element('difficulty-Hard').onclick();
+  assert.deepEqual(JSON.parse(storage.value).difficulties, { Easy: 0, Medium: 1, Hard: 0 });
+  start();
+  element('difficulty-Easy').onclick();
+  start();
+  start();
+  showStats();
+  assert.deepEqual(breakdown(), [[2, 'Easy'], [1, 'Medium'], [1, 'Hard']]);
+  assert.equal(element('played').textContent, 4);
+  assert.equal(JSON.parse(storage.value).played, 4);
+  assert.deepEqual(JSON.parse(storage.value).difficulties, { Easy: 2, Medium: 1, Hard: 1 });
+  assert.equal(JSON.parse(storage.value).sizes, undefined);
+
+  const restored = setup(JSON.parse(storage.value));
+  restored.showStats();
+  assert.deepEqual(restored.element('difficulties').children.map(item =>
+    item.children.map(child => child.textContent)), [[3, 'Easy'], [1, 'Medium'], [1, 'Hard']]);
+  assert.equal(restored.element('played').textContent, 5);
+});
+
+test('Stats starts difficulty counts at zero for legacy board-size data while retaining other stats', () => {
+  const { element, storage, showStats } = setup({
+    difficulty: 'Hard', played: 8, best: 42, longest: 75, plain: 3, last: 123,
+    sizes: { Small: 2, Medium: 4, Large: 2 }
+  });
+  showStats();
+  assert.deepEqual(element('difficulties').children.map(item =>
+    item.children.map(child => child.textContent)), [[0, 'Easy'], [0, 'Medium'], [1, 'Hard']]);
+  assert.equal(element('played').textContent, 9);
+  assert.equal(element('best').textContent, 42);
+  assert.equal(element('longest').textContent, '01:15');
+  assert.equal(element('plain').textContent, 3);
+  assert.deepEqual(JSON.parse(storage.value).difficulties, { Easy: 0, Medium: 0, Hard: 1 });
+  assert.equal(JSON.parse(storage.value).sizes, undefined);
+
+  const partial = setup({ difficulties: { Hard: 4 } });
+  partial.showStats();
+  assert.deepEqual(partial.element('difficulties').children.map(item =>
+    item.children.map(child => child.textContent)), [[0, 'Easy'], [1, 'Medium'], [4, 'Hard']]);
 });
 
 for (const [difficulty, cap] of [['Easy', 15], ['Medium', 11], ['Hard', 7]]) {
