@@ -828,6 +828,7 @@ test('Stats starts difficulty counts at zero for legacy board-size data while re
     item.children.map(child => child.textContent)), [[0, 'Easy'], [0, 'Medium'], [1, 'Hard']]);
   assert.equal(element('played').textContent, 9);
   assert.equal(element('best').textContent, 42);
+  assert.equal(element('highestStreak').textContent, 0);
   assert.equal(element('longest').textContent, '01:15');
   assert.equal(element('plain').textContent, 3);
   assert.deepEqual(JSON.parse(storage.value).difficulties, { Easy: 0, Medium: 0, Hard: 1 });
@@ -837,6 +838,35 @@ test('Stats starts difficulty counts at zero for legacy board-size data while re
   partial.showStats();
   assert.deepEqual(partial.element('difficulties').children.map(item =>
     item.children.map(child => child.textContent)), [[0, 'Easy'], [1, 'Medium'], [4, 'Hard']]);
+});
+
+test('Stats shows and persists the highest streak immediately, independently of high score and retries', () => {
+  assert.match(homeMarkup, /<strong id="highestStreak"><\/strong><span>Highest streak<\/span>/);
+  const { game, element, orbit, advance, hitAt, start, storage, showStats } = setup({ highestStreak: 4, best: 100 });
+  showStats();
+  assert.equal(element('highestStreak').textContent, 4);
+  for (let now = 1; now <= 5; now++) {
+    hitAt(now, 2);
+    advance(now);
+    assert.equal(JSON.parse(storage.value).highestStreak, Math.max(4, now));
+  }
+  assert.equal(game.bestStreak, 5);
+  assert.equal(JSON.parse(storage.value).best, 100);
+  showStats();
+  assert.equal(element('highestStreak').textContent, 5);
+
+  game.shots.push({ radius: orbit + 33, angle: 0, speed: 0, launch: 6 });
+  advance(6);
+  assert.equal(game.streak, 0);
+  showStats();
+  assert.equal(element('highestStreak').textContent, 5);
+  assert.equal(JSON.parse(storage.value).highestStreak, 5);
+
+  assert.equal(start().bestStreak, 0);
+  assert.equal(JSON.parse(storage.value).highestStreak, 5);
+  const restored = setup(JSON.parse(storage.value));
+  restored.showStats();
+  assert.equal(restored.element('highestStreak').textContent, 5);
 });
 
 test('the tutorial shows the game spiral and Fire, then introduces a target for the next arm after five fires', () => {
@@ -894,6 +924,7 @@ test('the tutorial shows the game spiral and Fire, then introduces a target for 
   assert.equal(game.bursts.length, 1);
   assert.equal(element('tutorial-prompt').textContent, 'Nice! You hit the target.');
   assert.equal(storage.value, saved);
+  assert.equal(JSON.parse(storage.value).highestStreak, 0);
 
   element('try').onclick();
   game = currentGame();

@@ -83,6 +83,7 @@ All player telemetry must be stored client-side via Web Storage (`localStorage` 
 | **High Score** | Lifetime peak score achieved in a single session | Integer |
 | **Games Played** | Cumulative total of started game sessions | Integer |
 | **Longest Game** | Peak single-session duration survived | Duration (MM:SS) |
+| **Highest Streak** | Lifetime peak number of consecutive hits achieved in a single session; saved as soon as it is reached | Integer |
 | **Games Without Power-Ups** | Total finished sessions completed without activating +Time, Explode, or Reverse | Integer |
 | **Games by Difficulty** | Distribution of started games categorized by the selected difficulty (Easy, Medium, Hard); historical board-size counts cannot be attributed to a difficulty and are not carried forward | Key-Value Map |
 | **Days Since Last Game** | Real-time delta between current date and prior game timestamp | Integer (Days) |

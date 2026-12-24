@@ -13,7 +13,7 @@ const profiles = {
   Hard:   { speed: 1.33, interval: .69, life: 6, shrink: 1.2, targetCap: 7, aimFraction: 0 }
 };
 const data = {
-  theme: 'Standard', difficulty: 'Medium', best: 0, played: 0, longest: 0,
+  theme: 'Standard', difficulty: 'Medium', best: 0, highestStreak: 0, played: 0, longest: 0,
   plain: 0, last: null, difficulties: { Easy: 0, Medium: 0, Hard: 0 }
 };
 const storageKey = 'cirque.v1';
@@ -61,7 +61,7 @@ function duration(seconds) {
     .map(n => String(n).padStart(2, '0')).join(':');
 }
 function showStats() {
-  for (const key of ['best', 'played', 'plain']) $(key).textContent = data[key];
+  for (const key of ['best', 'highestStreak', 'played', 'plain']) $(key).textContent = data[key];
   $('longest').textContent = duration(data.longest);
   $('days').textContent = data.last ? Math.max(0, Math.floor((Date.now() - data.last) / 86400000)) : '—';
   $('difficulties').replaceChildren();
@@ -414,10 +414,10 @@ function step(now) {
         updateStreak();
         reward *= g.multiplier;
         g.score += reward;
-        if (g.score > data.best) {
-          data.best = g.score;
-          save();
-        }
+        const record = g.score > data.best || g.bestStreak > data.highestStreak;
+        data.best = Math.max(data.best, g.score);
+        data.highestStreak = Math.max(data.highestStreak, g.bestStreak);
+        if (record) save();
         $('score').textContent = g.score;
         g.deadline += 3;
       }
