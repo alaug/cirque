@@ -377,6 +377,26 @@ test('home menu uses the reference Stats and Tutorial icons and shares the brand
   assert.match(styles, /#home button\s*\{[^}]*width: 100%/);
 });
 
+test('More Games uses Hexa-sized tiles with wrapping and accessible app links', () => {
+  const games = homeMarkup.match(/<div class="games-grid">([\s\S]*?)<\/div>\s*<\/div>/)[1];
+  const links = Array.from(games.matchAll(/<a class="game-tile" href="(https:\/\/(squared|hexa)\.alaug\.com)" target="_blank" rel="noopener">([\s\S]*?)<\/a>/g));
+  assert.deepEqual(links.map(link => link[2]), ['squared', 'hexa']);
+  for (const [, url, app, tile] of links) {
+    assert.ok(tile.includes(`src="${url}/apple-touch-icon.png" alt="" width="72" height="72"`));
+    assert.ok(tile.includes(`<span class="game-tile-name">${app[0].toUpperCase() + app.slice(1)}</span>`));
+    assert.match(tile, /<span class="game-tile-icon-wrap"><img class="game-tile-icon"[^>]+><\/span>/);
+  }
+  assert.match(styles, /#more, #more \.screen-content\s*\{ min-width: 0; \}/);
+  assert.match(styles, /\.games-grid\s*\{[^}]*display: flex; flex-wrap: wrap; gap: 24px; padding: 12px 0;/);
+  assert.match(styles, /\.game-tile\s*\{[^}]*flex-direction: column; align-items: center; gap: 8px; width: 80px;[^}]*color: var\(--ink\);/);
+  assert.match(styles, /\.game-tile-icon-wrap\s*\{[^}]*width: 72px; height: 72px; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px #00000024;/);
+  assert.match(styles, /\.game-tile-icon\s*\{[^}]*width: 100%; height: 100%/);
+  assert.match(styles, /\.game-tile-name\s*\{[^}]*font-size: 14px; text-align: center;/);
+  assert.match(styles, /\.game-tile:hover\s*\{ transform: translateY\(-2px\); \}/);
+  assert.match(styles, /\.game-tile:focus-visible\s*\{[^}]*outline: 2px solid var\(--accent\); outline-offset: 6px;/);
+  assert.match(styles, /@media \(max-width: 320px\)\s*\{\s*#more \.tabs\s*\{[^}]*gap: clamp\(4px,2vw,20px\);/);
+});
+
 test('the Apple touch icon is linked and published as an opaque 180x180 PNG', () => {
   const link = homeMarkup.match(/<link rel="apple-touch-icon" sizes="180x180" href="([^"]+)">/);
   assert.ok(link);

@@ -111,6 +111,7 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
 
 ## **6.3 Cross-Promotion ("Games")**
 
+* **Layout:** Match the [Hexa Games tab](https://hexa.alaug.com/#more): a wrapping, left-aligned row of 80px-wide tiles with 72px square icons, 16px icon corner radii, 8px between icon and label, 24px between tiles, and 12px vertical padding. Keep the tile labels and focus outlines in Cirque's theme colors.
 * **Squared:** Direct application tile featuring official icon, hyperlinked to [squared.alaug.com](https://squared.alaug.com).  
 * **Hexa:** Direct application tile featuring official icon, hyperlinked to [hexa.alaug.com](https://hexa.alaug.com).
 
