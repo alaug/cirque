@@ -93,7 +93,7 @@ All player telemetry must be stored client-side via Web Storage (`localStorage` 
 
 A lightweight, non-intrusive onboarding module presenting concise instruction:
 
-* **Interactive Basics:** Show the main game's five spiral arms and Fire button, with "Hit Fire 5 times." above the visual. Each completed Fire action advances through the arms; canceled holds do not count. After the fifth action, introduce a stationary target aligned with the next arm and prompt "Fire to hit the target." Hitting it shows success feedback. The tutorial uses the main game's charging, firing, and hit animations without affecting player statistics.
+* **Interactive Basics:** Show the main game's five spiral arms and Fire button, with "Hit Fire 5 times." above the visual. The spiral, outer ring, and targets share the same scrollable flow as the instructions and cannot overlap them. Each completed Fire action advances through the arms; canceled holds do not count. After the fifth action, introduce a stationary target aligned with the next arm and prompt "Fire to hit the target." Hitting it shows the burst feedback and immediately returns to "Hit Fire 5 times." for another round of practice. The tutorial uses the main game's charging, firing, and hit animations without affecting player statistics.
 * *"The next arm of the spiral turns purple when you hold Fire or Space. Release to fire its tip at a target. Each shot advances to the next arm in sequence. Hit targets to add time on the clock to keep playing."*
 
 # **6\. "More" Menu Requirements**

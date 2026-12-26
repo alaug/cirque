@@ -50,6 +50,8 @@ function setup(saved = null) {
   }
   element('tips').hidden = true;
   element('tutorial-board').getBoundingClientRect = () => ({ x: 20, y: 120, width: 360, height: 260 });
+  const tutorialCanvas = element('tutorial-canvas');
+  tutorialCanvas.width = tutorialCanvas.height = 0;
   element('logo').setAttribute('src', 'cirque-spiral.svg');
   element('home-brand').getBoundingClientRect = () => ({ x: 100, y: 60, width: 200, height: 60 });
   element('home-nav').getBoundingClientRect = () => ({ x: 75, y: 160, width: 250, height: 180 });
@@ -84,6 +86,14 @@ function setup(saved = null) {
     clientWidth: 400, clientHeight: 400,
     getContext: () => pen
   };
+  const tutorialPen = Object.create(pen);
+  tutorialPen.translates = [];
+  tutorialPen.clears = [];
+  tutorialPen.transforms = [];
+  tutorialPen.translate = (x, y) => tutorialPen.translates.push({ x, y });
+  tutorialPen.clearRect = (...args) => tutorialPen.clears.push(args);
+  tutorialPen.setTransform = (...args) => tutorialPen.transforms.push(args);
+  tutorialCanvas.getContext = () => tutorialPen;
   const clock = { now: 0 };
   const storage = {
     value: saved && JSON.stringify(saved),
@@ -121,7 +131,7 @@ function setup(saved = null) {
   const orbit = vm.runInContext('orbit', context);
   if (game) game.next = Infinity;
   return {
-    game, clock, element, lines, orbit, storage, motion, clips, alphas, fills, strokes, images, rotations, scales, gradients, translates,
+    game, clock, element, lines, orbit, storage, motion, clips, alphas, fills, strokes, images, rotations, scales, gradients, translates, tutorialCanvas, tutorialPen,
     rootClasses,
     showScreen: name => vm.runInContext(`showScreen('${name}')`, context),
     showStats: () => vm.runInContext('showStats()', context),
@@ -969,8 +979,9 @@ test('Stats shows and persists the highest streak immediately, independently of 
 });
 
 test('the tutorial shows the game spiral and Fire, then introduces a target for the next arm after five fires', () => {
-  assert.match(homeMarkup, /<p id="tutorial-prompt" aria-live="polite">Hit Fire 5 times\.<\/p>\s*<div id="tutorial-board" aria-hidden="true"><\/div>\s*<button id="tutorial-fire">Fire<\/button>/);
-  assert.match(styles, /#tutorial-board\s*\{[^}]*width: min\(100%,360px\)/);
+  assert.match(homeMarkup, /<p id="tutorial-prompt" aria-live="polite">Hit Fire 5 times\.<\/p>\s*<div id="tutorial-board" aria-hidden="true"><canvas id="tutorial-canvas"><\/canvas><\/div>\s*<button id="tutorial-fire">Fire<\/button>/);
+  assert.match(styles, /#tutorial-board\s*\{[^}]*position: relative;[^}]*width: min\(100%,360px\);[^}]*overflow: hidden;/);
+  assert.match(styles, /#tutorial-board canvas\s*\{ position: absolute; \}/);
   assert.match(styles, /#tutorial-fire\.charging\s*\{[^}]*color: var\(--fire-accent\)/);
   const { clock, element, showScreen, currentGame, storage, advance, draw, images, palettes, targetSprite,
     targetPosition, position, tutorialGeometry, ringAngle } = setup();
@@ -1021,7 +1032,8 @@ test('the tutorial shows the game spiral and Fire, then introduces a target for 
   assert.equal(game.hit, true);
   assert.equal(game.targets.length, 0);
   assert.equal(game.bursts.length, 1);
-  assert.equal(element('tutorial-prompt').textContent, 'Nice! You hit the target.');
+  assert.equal(game.fires, 0);
+  assert.equal(element('tutorial-prompt').textContent, 'Hit Fire 5 times.');
   assert.equal(storage.value, saved);
   assert.equal(JSON.parse(storage.value).highestStreak, 0);
 
@@ -1030,6 +1042,67 @@ test('the tutorial shows the game spiral and Fire, then introduces a target for 
   assert.equal(game.tutorial, undefined);
   assert.equal(game.targets.length, 0);
   assert.equal(JSON.parse(storage.value).played, 2);
+});
+
+test('tutorial practice repeats after each target hit without resetting the current session', () => {
+  const { clock, element, showScreen, currentGame, advance, storage } = setup();
+  showScreen('tutorial');
+  const button = element('tutorial-fire'), game = currentGame(), saved = storage.value;
+  for (let round = 0; round < 3; round++) {
+    const base = round * 10;
+    assert.equal(element('tutorial-prompt').textContent, 'Hit Fire 5 times.');
+    for (let i = 1; i <= 5; i++) {
+      clock.now = (base + i) * 1000;
+      button.onclick({ detail: 0 });
+      assert.equal(game.fires, i);
+      assert.equal(game.hit, false);
+      assert.equal(game.targets.length, i === 5 ? 1 : 0);
+      assert.equal(element('tutorial-prompt').textContent, i === 5 ? 'Fire to hit the target.' : 'Hit Fire 5 times.');
+    }
+    const target = game.targets[0];
+    clock.now = (base + 6) * 1000;
+    button.onclick({ detail: 0 });
+    advance(base + 6.3);
+    assert.equal(game.targets[0], target);
+    assert.equal(element('tutorial-prompt').textContent, 'Fire to hit the target.');
+    assert.equal(game.fires, 5);
+    advance(base + 7);
+    assert.equal(game.hit, true);
+    assert.equal(game.fires, 0);
+    assert.equal(game.targetArm, undefined);
+    assert.equal(game.targets.length, 0);
+    assert.equal(game.bursts.length, 1);
+    assert.equal(element('tutorial-prompt').textContent, 'Hit Fire 5 times.');
+    assert.equal(currentGame(), game);
+    assert.equal(storage.value, saved);
+  }
+});
+
+test('the tutorial draws on its own scrolling canvas in local coordinates at every board position', () => {
+  const { element, showScreen, draw, dispatchWindow, tutorialCanvas, tutorialPen } = setup();
+  showScreen('tutorial');
+  assert.equal(tutorialCanvas.width, 360);
+  assert.equal(tutorialCanvas.height, 260);
+  draw(1);
+  assert.deepEqual(tutorialPen.translates[0], { x: 180, y: 130 });
+  assert.deepEqual(tutorialPen.clears.at(-1), [0, 0, 360, 260]);
+  assert.deepEqual(tutorialPen.transforms.at(-1), [1, 0, 0, 1, 0, 0]);
+
+  element('tutorial-board').getBoundingClientRect = () => ({ x: 50, y: -180, width: 300, height: 200 });
+  dispatchWindow('resize');
+  tutorialPen.translates.length = 0;
+  draw(2);
+  assert.equal(tutorialCanvas.width, 300);
+  assert.equal(tutorialCanvas.height, 200);
+  assert.deepEqual(tutorialPen.translates[0], { x: 150, y: 100 });
+  assert.deepEqual(tutorialPen.clears.at(-1), [0, 0, 300, 200]);
+
+  element('basics').hidden = true;
+  dispatchWindow('resize');
+  const cleared = tutorialPen.clears.length;
+  draw(3);
+  assert.equal(tutorialPen.clears.length, cleared + 1);
+  assert.equal(tutorialPen.translates[0].x, 150);
 });
 
 test('tutorial Fire supports cancellation and keyboard or click input, and resets when reopened', () => {

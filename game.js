@@ -2,7 +2,10 @@
 
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector('canvas');
-const ctx = canvas.getContext('2d');
+const gameCtx = canvas.getContext('2d');
+const tutorialCanvas = $('tutorial-canvas');
+const tutorialCtx = tutorialCanvas.getContext('2d');
+let ctx = gameCtx;
 const spiral = document.createElement('canvas');
 let neonSpiralImage = null;
 const fontFamily = getComputedStyle(document.documentElement).fontFamily;
@@ -228,13 +231,21 @@ function resize() {
   const dpr = devicePixelRatio || 1;
   canvas.width = Math.round(canvas.clientWidth * dpr);
   canvas.height = Math.round(canvas.clientHeight * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.lineCap = 'round';
-  const tutorial = activeScreen === 'tutorial' && !$('basics').hidden;
+  gameCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  gameCtx.lineCap = 'round';
+  const tutorial = activeScreen === 'tutorial';
+  ctx = tutorial ? tutorialCtx : gameCtx;
+  if (tutorial && $('basics').hidden) return;
   const rect = $(tutorial ? 'tutorial-board' : 'board').getBoundingClientRect();
-  if (tutorial && (!rect.width || !rect.height)) return;
-  cx = rect.x + rect.width / 2;
-  cy = rect.y + rect.height / 2;
+  if (tutorial) {
+    if (!rect.width || !rect.height) return;
+    tutorialCanvas.width = Math.round(rect.width * dpr);
+    tutorialCanvas.height = Math.round(rect.height * dpr);
+    tutorialCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tutorialCtx.lineCap = 'round';
+  }
+  cx = (tutorial ? 0 : rect.x) + rect.width / 2;
+  cy = (tutorial ? 0 : rect.y) + rect.height / 2;
   const half = Math.min(rect.width, rect.height) / 2;
   orbit = Math.max(1, half - 25);
   hub = orbit * .5;
@@ -418,7 +429,9 @@ function step(now) {
       let reward = points(2 * r, t.bonus);
       if (g.tutorial) {
         g.hit = true;
-        $('tutorial-prompt').textContent = 'Nice! You hit the target.';
+        g.fires = 0;
+        delete g.targetArm;
+        $('tutorial-prompt').textContent = 'Hit Fire 5 times.';
       } else {
         g.streak++;
         g.bestStreak = Math.max(g.bestStreak, g.streak);
@@ -516,6 +529,7 @@ function release(input, cancel = false) {
   }
   game.ready = launch + regrowDuration;
   if (game.tutorial && game.fires < 5) {
+    if (game.fires === 0) game.hit = false;
     game.fires++;
     if (game.fires === 5) tutorialTarget(now);
   }
@@ -1019,8 +1033,11 @@ function draw(now) {
   const dark = data.theme === 'Neon';
   const colors = targetColors();
   const purple = dark ? '#d982ff' : '#9333ea';
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (activeScreen === 'tutorial' && $('basics').hidden) return;
+  const tutorial = activeScreen === 'tutorial';
+  const surface = tutorial ? tutorialCanvas : canvas;
+  ctx = tutorial ? tutorialCtx : gameCtx;
+  ctx.clearRect(0, 0, surface.width, surface.height);
+  if (tutorial && $('basics').hidden) return;
   if (!game) {
     if (activeScreen === 'home') drawHomeSpirals(now);
     return;
