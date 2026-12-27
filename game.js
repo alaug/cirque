@@ -416,7 +416,7 @@ function finish(now, timeout) {
     $('over').hidden = true;
   }
 }
-$('play').onclick = $('retry').onclick = $('try').onclick = start;
+$('play').onclick = $('retry').onclick = start;
 $('back').onclick = goHome;
 $('exit').onclick = () => {
   goHome();

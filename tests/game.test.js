@@ -1180,6 +1180,9 @@ test('Stats shows and persists the highest streak immediately, independently of 
 
 test('the tutorial shows the game spiral and Fire, then introduces a target for the next arm after five fires', () => {
   assert.match(homeMarkup, /<p id="tutorial-prompt" aria-live="polite">Hit Fire 5 times\.<\/p>\s*<div id="tutorial-board" aria-hidden="true"><canvas id="tutorial-canvas"><\/canvas><\/div>\s*<button id="tutorial-fire">Fire<\/button>/);
+  const tutorialMarkup = homeMarkup.match(/<section id="tutorial"[\s\S]*?<\/section>/)[0];
+  assert.doesNotMatch(tutorialMarkup, /<button\b[^>]*>\s*Play\s*<\/button>/);
+  assert.doesNotMatch(tutorialMarkup, /id="try"/);
   assert.match(styles, /#tutorial-board\s*\{[^}]*position: relative;[^}]*width: min\(100%,360px\);[^}]*overflow: hidden;/);
   assert.match(styles, /#tutorial-board canvas\s*\{ position: absolute; \}/);
   assert.match(styles, /#tutorial-fire\.charging\s*\{[^}]*color: var\(--fire-accent\)/);
@@ -1239,7 +1242,8 @@ test('the tutorial shows the game spiral and Fire, then introduces a target for 
   assert.equal(storage.value, saved);
   assert.equal(JSON.parse(storage.value).highestStreak, 0);
 
-  element('try').onclick();
+  showScreen('home');
+  element('play').onclick();
   game = currentGame();
   assert.equal(game.tutorial, undefined);
   assert.equal(game.targets.length, 0);

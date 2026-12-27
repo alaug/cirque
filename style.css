@@ -131,7 +131,6 @@ footer button:disabled:active { transform: none; }
 .tab[aria-selected=true] { color: var(--ink); }
 .tab[aria-selected=true]::after { content: ""; position: absolute; bottom: -2px; left: 0; right: 0; height: 2px; background: var(--ink); }
 .tab-panel p { margin: 0 0 20px; line-height: 1.6; }
-.tab-panel .primary { margin: 24px auto 0; max-width: 100%; font-size: 18px; height: 54px; }
 .tutorial-demo { display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 8px; justify-items: center; height: clamp(240px,48dvh,390px); margin-bottom: 20px; }
 .tutorial-demo p { margin: 0; text-align: center; }
 #tutorial-board { position: relative; width: min(100%,360px); height: 100%; min-height: 0; overflow: hidden; }
