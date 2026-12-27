@@ -1178,6 +1178,19 @@ test('Stats shows and persists the highest streak immediately, independently of 
   assert.equal(restored.element('highestStreak').textContent, 5);
 });
 
+test('all screens prevent scrolling and compact their content on shorter viewports', () => {
+  assert.match(styles, /html, body\s*\{[^}]*height: 100%; overflow: hidden; overflow: clip; overscroll-behavior: none;/);
+  assert.match(styles, /body\s*\{[^}]*touch-action: none;/);
+  assert.match(styles, /main\s*\{[^}]*overflow: hidden; overflow: clip;/);
+  assert.match(styles, /\.screen-content\s*\{[^}]*overflow: hidden; overflow: clip; touch-action: none; flex: 1; min-height: 0;/);
+  assert.match(styles, /#tutorial \.screen-content\s*\{ display: flex; flex-direction: column; min-width: 0; \}/);
+  assert.match(styles, /#basics\s*\{ display: flex; flex-direction: column; min-height: 0; \}/);
+  assert.match(styles, /#basics > p, #tips\s*\{ flex: none; \}/);
+  assert.match(styles, /@media \(max-height: 700px\)\s*\{[\s\S]*?\.stat-card\s*\{ padding: 12px 10px; \}/);
+  assert.match(styles, /@media \(max-height: 450px\)\s*\{[^}]*\.stats-container\s*\{ grid-template-columns: repeat\(3,minmax\(0,1fr\)\);/);
+  assert.match(styles, /@media \(max-height: 450px\) and \(min-width: 560px\)\s*\{[^}]*#tutorial \.screen-content\s*\{ display: grid;/);
+});
+
 test('the tutorial shows the game spiral and Fire, then introduces a target for the next arm after five fires', () => {
   assert.match(homeMarkup, /<p id="tutorial-prompt" aria-live="polite">Hit Fire 5 times\.<\/p>\s*<div id="tutorial-board" aria-hidden="true"><canvas id="tutorial-canvas"><\/canvas><\/div>\s*<button id="tutorial-fire">Fire<\/button>/);
   const tutorialMarkup = homeMarkup.match(/<section id="tutorial"[\s\S]*?<\/section>/)[0];
@@ -1185,14 +1198,14 @@ test('the tutorial shows the game spiral and Fire, then introduces a target for 
   assert.doesNotMatch(tutorialMarkup, /id="try"/);
   assert.doesNotMatch(tutorialMarkup, /role="tablist"|role="tab"|id="(?:basics|tips)-tab"/);
   assert.match(tutorialMarkup, /Arms of the spiral fire in sequence\.[\s\S]*?Smaller targets earn more points\.[\s\S]*?<div class="tutorial-content" id="tips">\s*<h3 id="tips-title">Tips<\/h3>/);
-  assert.match(tutorialMarkup, /Rotate skips to the next arm to fire\.[\s\S]*?Explode fires all five arms together\.[\s\S]*?The occasional full spiral icon target is worth more\.[\s\S]*?Each hit adds 3 seconds to the clock; each missed shot takes 1 second away\./);
+  assert.match(tutorialMarkup, /Rotate skips to the next arm to fire\.[\s\S]*?Explode fires all five arms together\.[\s\S]*?The occasional full spiral icon target is worth more\.[\s\S]*?Each hit adds 3 seconds to the clock; (?:[Ee]ach )?[Mm]issed shots? takes? 1 second away\./);
   assert.match(homeMarkup, /<div class="tabs" role="tablist" aria-label="More sections">/);
-  assert.match(styles, /#tutorial\s*\{\s*max-width: none; \}/);
+  assert.match(styles, /#tutorial\s*\{\s*max-width: 90%; \}/);
   assert.match(styles, /#tutorial \.screen-header, #tutorial \.screen-content\s*\{ padding-inline: clamp\(12px,3vw,20px\); \}/);
-  assert.match(styles, /#tutorial \.screen-content\s*\{ min-width: 0; \}/);
+  assert.match(styles, /#tutorial \.screen-content\s*\{ display: flex; flex-direction: column; min-width: 0; \}/);
   assert.match(styles, /#tutorial-board\s*\{[^}]*position: relative;[^}]*width: 100%;[^}]*overflow: hidden;/);
   assert.match(styles, /#tutorial-board canvas\s*\{ position: absolute; \}/);
-  assert.match(styles, /#tutorial-fire\s*\{ width: min\(100%,360px\);/);
+  assert.match(styles, /#tutorial-fire\s*\{ width: min\(100%,150px\);/);
   assert.match(styles, /#tutorial-fire\.charging\s*\{[^}]*color: var\(--fire-accent\)/);
   const { clock, element, showScreen, currentGame, storage, advance, draw, images, palettes, targetSprite,
     targetPosition, position, tutorialGeometry, ringAngle } = setup();
