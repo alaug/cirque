@@ -142,7 +142,6 @@ function setup(saved = null) {
     showScreen: name => vm.runInContext(`showScreen('${name}')`, context),
     showStats: () => vm.runInContext('showStats()', context),
     dispatchWindow(name, event) { windowEvents.get(name)?.(event); },
-    neonImage: () => vm.runInContext('neonSpiralImage', context),
     advance: now => vm.runInContext(`advance(${now})`, context),
     angle: () => vm.runInContext('angle', context),
     ringAngle: now => vm.runInContext(`ringAngle(${now})`, context),
@@ -268,64 +267,49 @@ test('reduced motion and retries keep the main spiral still after it appears', (
   assert.equal(angle(), Math.PI * 2);
 });
 
-test('the main game spiral uses the neon SVG when ready and preserves charging and theme switching', () => {
-  const { game, clock, element, neonImage, draw, charge, release, images, fills, gradients } = setup({ theme: 'Neon' });
-  const image = neonImage();
-  const hasArtwork = () => images.some(entry => entry.image === image);
-  assert.equal(image.src, 'cirque-spiral-neon-icon.svg');
+test('the main Neon spiral uses flat gradient arms at rest and preserves charging and theme switching', () => {
+  const { game, clock, element, draw, charge, release, images, fills, gradients } = setup({ theme: 'Neon' });
+  assert.equal(element('logo').getAttribute('src'), 'cirque-spiral-neon-icon.svg');
   draw(.8);
   assert.ok(gradients.some(gradient => gradient.stops.some(([, color]) => color === '#6d22f0')));
-  assert.ok(!hasArtwork());
-
-  image.complete = true;
-  image.naturalWidth = 768;
-  images.length = fills.length = gradients.length = 0;
-  draw(.8);
-  assert.ok(hasArtwork());
-  assert.equal(gradients.length, 0);
+  assert.equal(images.length, 0);
 
   charge('fire');
   images.length = fills.length = gradients.length = 0;
   draw(.8);
-  assert.ok(!hasArtwork());
+  assert.equal(images.length, 0);
   assert.ok(gradients.some(gradient => gradient.stops.some(([, color]) => color === '#cdb4ff')));
   assert.ok(fills.some(entry => entry.color === '#4c1688'));
   clock.now = 1000;
   release('fire');
   images.length = fills.length = 0;
   draw(1.3);
-  assert.ok(!hasArtwork());
+  assert.equal(images.length, 0);
   assert.ok(fills.some(entry => entry.color === '#4c1688'));
   draw(1.6);
-  assert.ok(hasArtwork());
+  assert.equal(images.length, 0);
 
   element('theme-Standard').onclick();
   images.length = gradients.length = 0;
   draw(1.6);
-  assert.ok(!hasArtwork());
   assert.ok(gradients.some(gradient => gradient.stops.some(([, color]) => color === '#ffd900')));
   assert.equal(game.shots.length, 1);
 });
 
-test('Neon keeps the full spiral glow while Fire charges, releases, and regenerates', () => {
+test('the main Neon spiral has no glow at rest, while Fire charges, releases, or regenerates', () => {
   const paths = Array.from(iconMarkup.matchAll(/<path[^>]* d="([^"]+)"/g), match => match[1]);
-  const { clock, neonImage, draw, charge, release, strokes, images } = setup({ theme: 'Neon' });
-  const image = neonImage();
-  image.complete = true;
-  image.naturalWidth = 768;
-  const glow = () => strokes.filter(entry => entry.width === 20 && entry.blur === 40 && entry.shadow === '#d72bca' && entry.alpha === .6);
+  const { clock, draw, charge, release, strokes } = setup({ theme: 'Neon' });
+  const glow = () => strokes.filter(entry => entry.path && entry.blur > 0 && entry.shadow === '#d72bca');
+  const arms = () => strokes.filter(entry => paths.includes(entry.path?.path) && entry.width === 16);
   for (const [now, phase] of [[.8, 'rest'], [.9, 'charge'], [1, 'release'], [1.15, 'contract'], [1.35, 'regrow'], [1.6, 'rest']]) {
     clock.now = now * 1000;
     if (phase === 'charge') charge('fire');
     if (phase === 'release') release('fire');
-    strokes.length = images.length = 0;
+    strokes.length = 0;
     draw(now);
-    if (phase === 'rest') {
-      assert.ok(images.some(entry => entry.image === image));
-      continue;
-    }
-    assert.deepEqual(glow().map(entry => entry.path.path), [paths[0], paths[2], paths[3], paths[4], paths[1]], phase);
-    assert.ok(glow().every(entry => entry.color.stops.some(([, color]) => color === '#6d22f0')), phase);
+    assert.deepEqual(glow(), [], phase);
+    assert.ok(arms().length >= 4, phase);
+    assert.ok(arms().every(entry => entry.blur === 0 && entry.color.stops.some(([, color]) => color === '#6d22f0')), phase);
   }
 });
 
@@ -398,11 +382,7 @@ test('the target ring toggle defaults off, persists, and applies immediately wit
 test('a subtle aura marks the upcoming arm at rest, while firing, and in both themes', () => {
   const paths = Array.from(iconMarkup.matchAll(/<path[^>]* d="([^"]+)"/g), match => match[1]);
   for (const theme of ['Standard', 'Neon']) {
-    const { clock, element, draw, strokes, charge, release, upcomingArm, neonImage } = setup({ theme });
-    if (theme === 'Neon') {
-      neonImage().complete = true;
-      neonImage().naturalWidth = 768;
-    }
+    const { clock, element, draw, strokes, charge, release, upcomingArm } = setup({ theme });
     const aura = () => strokes.filter(entry => entry.width === 9 && entry.blur === 14);
     const assertAura = (arm, now) => {
       strokes.length = 0;
