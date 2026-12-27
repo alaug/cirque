@@ -36,9 +36,9 @@
         </div>
         <div id="board"></div>
         <footer>
-          <button id="rotate" aria-label="Rotate" aria-describedby="rotate-remaining">Rotate<span class="power-count" id="rotate-remaining"><span id="rotate-count">15</span><span class="sr-only"> remaining</span></span></button>
+          <button id="rotate" aria-label="Rotate" aria-describedby="rotate-remaining">Rotate<span class="power-count" id="rotate-remaining"><span id="rotate-count">15</span><span class="sr-only"> remaining</span></span><span class="power-recharge" id="rotate-recharge" aria-hidden="true"><span class="power-recharge-fill"></span></span></button>
           <button id="fire">Fire</button>
-          <button id="explode" aria-label="Explode" aria-describedby="explode-remaining">Explode<span class="power-count" id="explode-remaining"><span id="explode-count">5</span><span class="sr-only"> remaining</span></span></button>
+          <button id="explode" aria-label="Explode" aria-describedby="explode-remaining">Explode<span class="power-count" id="explode-remaining"><span id="explode-count">5</span><span class="sr-only"> remaining</span></span><span class="power-recharge" id="explode-recharge" aria-hidden="true"><span class="power-recharge-fill"></span></span></button>
         </footer>
       </div>
       <div class="screen-content game-over" id="over" hidden>
@@ -91,7 +91,7 @@
         </div>
         <div class="tab-panel" id="tips" role="tabpanel" aria-labelledby="tips-tab" hidden>
           <p>Tap Rotate to skip to the next arm that will fire. Press R to change shot direction.</p>
-          <p>Hold Explode to charge all five arms, then release to fire them together. You get 15 uses of Rotate and five uses of Explode per game.</p>
+          <p>Hold Explode to charge all five arms, then release to fire them together. You start with 15 uses of Rotate and five uses of Explode. Each earns back one use every 10 seconds while below its starting amount; the lines below the buttons show progress.</p>
           <p>Targets move around the outer ring. They spin into view, stop spinning at full size, and spin back out as they shrink. Aim for a smaller target to earn more points.</p>
           <p>Watch for the occasional full spiral icon target. It is worth 15 base points at any size.</p>
           <p>Three consecutive hits earn 2× points; six earn 3×. A missed shot resets the streak and takes 1 second off the clock, but an expired target does neither.</p>

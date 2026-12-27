@@ -17,8 +17,10 @@ function setup(saved = null) {
   function element(id) {
     if (!elements.has(id)) {
       const classes = new Set();
+      const style = new Map();
       elements.set(id, {
         id, hidden: id === 'over', children: [], textContent: '', attributes: {},
+        style: { setProperty(name, value) { style.set(name, value); }, getPropertyValue(name) { return style.get(name) ?? ''; } },
         classList: {
           add(name) { classes.add(name); }, remove(name) { classes.delete(name); },
           toggle(name, force) { if (force ?? !classes.has(name)) classes.add(name); else classes.delete(name); },
@@ -1400,6 +1402,95 @@ test('Rotate has 15 independent uses and disables at zero without changing the d
   assert.equal(game.powerUps.explode, 5);
   assert.equal(element('explode').disabled, false);
   assert.equal(game.usedPowerUp, true);
+});
+
+test('each power-up has its own ten-second recharge and a left-to-right progress indicator', () => {
+  assert.match(homeMarkup, /<span class="power-recharge" id="rotate-recharge" aria-hidden="true"><span class="power-recharge-fill"><\/span><\/span>/);
+  assert.match(homeMarkup, /<span class="power-recharge" id="explode-recharge" aria-hidden="true"><span class="power-recharge-fill"><\/span><\/span>/);
+  assert.match(styles, /\.power-recharge-fill\s*\{[^}]*transform: scaleX\(var\(--progress, 0\)\); transform-origin: left;/);
+  const { game, clock, element, advance, charge, release } = setup();
+  const progress = id => Number(element(`${id}-recharge`).style.getPropertyValue('--progress'));
+  assert.equal(progress('rotate'), 0);
+  assert.equal(progress('explode'), 0);
+  advance(2);
+  assert.equal(progress('rotate'), 0);
+  clock.now = 2000;
+  element('rotate').onclick();
+  assert.equal(progress('rotate'), 0);
+  clock.now = 3000;
+  charge('explode', true);
+  release('explode');
+  game.shots = [];
+  assert.equal(progress('explode'), 0);
+  advance(7);
+  assert.equal(progress('rotate'), .5);
+  assert.equal(progress('explode'), .4);
+  advance(11.999);
+  assert.equal(game.powerUps.rotate, 14);
+  assert.equal(game.powerUps.explode, 4);
+  advance(12);
+  assert.equal(game.powerUps.rotate, 15);
+  assert.equal(element('rotate-count').textContent, '15');
+  assert.equal(progress('rotate'), 0);
+  assert.equal(game.powerUps.explode, 4);
+  assert.equal(progress('explode'), .9);
+  advance(13);
+  assert.equal(game.powerUps.explode, 5);
+  assert.equal(element('explode-count').textContent, '5');
+  assert.equal(progress('explode'), 0);
+  advance(23);
+  assert.equal(game.powerUps.rotate, 15);
+  assert.equal(game.powerUps.explode, 5);
+  assert.equal(progress('rotate'), 0);
+  assert.equal(progress('explode'), 0);
+});
+
+test('recharge continues across further uses, grants one use per ten seconds, and re-enables empty power-ups', () => {
+  const { game, clock, element, advance } = setup();
+  for (let i = 0; i < 15; i++) element('rotate').onclick();
+  assert.equal(game.powerUps.rotate, 0);
+  assert.equal(element('rotate').disabled, true);
+  clock.now = 5000;
+  advance(5);
+  assert.equal(game.powerUps.rotate, 0);
+  assert.equal(Number(element('rotate-recharge').style.getPropertyValue('--progress')), .5);
+  advance(10);
+  assert.equal(game.powerUps.rotate, 1);
+  assert.equal(element('rotate').disabled, false);
+  assert.equal(Number(element('rotate-recharge').style.getPropertyValue('--progress')), 0);
+  clock.now = 10000;
+  element('rotate').onclick();
+  assert.equal(game.powerUps.rotate, 0);
+  advance(15);
+  assert.equal(game.powerUps.rotate, 0);
+  assert.equal(Number(element('rotate-recharge').style.getPropertyValue('--progress')), .5);
+  advance(20);
+  assert.equal(game.powerUps.rotate, 1);
+  advance(29);
+  assert.equal(game.powerUps.rotate, 1);
+  assert.equal(game.deadline, 30);
+});
+
+test('recharge stops at each cap, discards surplus progress, and resets on retry', () => {
+  const { game, clock, element, advance, start } = setup();
+  game.deadline = 100;
+  for (let i = 0; i < 3; i++) element('rotate').onclick();
+  advance(25);
+  assert.equal(game.powerUps.rotate, 14);
+  assert.equal(Number(element('rotate-recharge').style.getPropertyValue('--progress')), .5);
+  advance(30);
+  assert.equal(game.powerUps.rotate, 15);
+  assert.equal(Number(element('rotate-recharge').style.getPropertyValue('--progress')), 0);
+  assert.equal(game.recharge.rotate, null);
+  advance(35);
+  assert.equal(game.powerUps.rotate, 15);
+  assert.equal(Number(element('rotate-recharge').style.getPropertyValue('--progress')), 0);
+  clock.now = 35000;
+  element('rotate').onclick();
+  assert.equal(Number(element('rotate-recharge').style.getPropertyValue('--progress')), 0);
+  const next = start();
+  assert.equal(next.recharge.rotate, null);
+  assert.equal(Number(element('rotate-recharge').style.getPropertyValue('--progress')), 0);
 });
 
 test('Explode consumes a use only when released, fires five arms, and cannot charge at zero', () => {

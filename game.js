@@ -103,6 +103,8 @@ const regrowDuration = .22;
 const tipLength = 15;
 const powerUpLimit = 5;
 const rotateLimit = 15;
+const powerUpCaps = { rotate: rotateLimit, explode: powerUpLimit };
+const powerUpRechargeTime = 10;
 const timePenaltyDuration = .8;
 const bonusTargetPoints = 15;
 const bonusTargetInterval = 8;
@@ -317,6 +319,7 @@ function start() {
   game = {
     ...profiles[data.difficulty], start: now, deadline: now + 30, direction: 1,
     usedPowerUp: false, powerUps: { rotate: rotateLimit, explode: powerUpLimit },
+    recharge: { rotate: null, explode: null },
     score: 0, streak: 0, bestStreak: 0, multiplier: 1, targets: [], shots: [], bursts: [], offset: Math.random() * tau,
     ready: now, input: null, release: null, armIndex: 1, nextArm: null, exploding: false,
     next: now + entranceDuration, initialSpawns: 6, spawnsSinceBonus: 0, penaltyUntil: null, finalPenalty: null
@@ -324,7 +327,7 @@ function start() {
   for (const id of ['fire', 'explode']) $(id).classList.remove('charging');
   clearTimePenalty();
   $('final-time-penalty').hidden = true;
-  updatePowerUps();
+  updatePowerUps(now);
   updateStreak();
   resize();
   data.played++;
@@ -336,11 +339,32 @@ function start() {
   $('time').classList.remove('urgent');
   advance(now);
 }
-function updatePowerUps() {
-  for (const [id, count] of [['rotate', game.powerUps.rotate], ['explode', game.powerUps.explode]]) {
+function updatePowerUps(now) {
+  for (const id of Object.keys(powerUpCaps)) {
+    const count = game.powerUps[id], since = game.recharge[id];
     $(`${id}-count`).textContent = String(count);
     $(id).disabled = count === 0;
+    const progress = since === null ? 0 : clamp((now - since) / powerUpRechargeTime);
+    $(`${id}-recharge`).style.setProperty('--progress', String(progress));
   }
+}
+function rechargePowerUps(now) {
+  let changed = false;
+  for (const [id, cap] of Object.entries(powerUpCaps)) {
+    const since = game.recharge[id];
+    if (since === null) continue;
+    const earned = Math.floor((now - since + 1e-9) / powerUpRechargeTime);
+    if (earned <= 0) continue;
+    game.powerUps[id] = Math.min(cap, game.powerUps[id] + earned);
+    game.recharge[id] = game.powerUps[id] === cap ? null : since + earned * powerUpRechargeTime;
+    changed = true;
+  }
+  if (changed) updatePowerUps(now);
+}
+function usePowerUp(id, now) {
+  game.powerUps[id]--;
+  if (game.recharge[id] === null) game.recharge[id] = now;
+  updatePowerUps(now);
 }
 function updateStreak() {
   game.multiplier = game.streak >= 6 ? 3 : game.streak >= 3 ? 2 : 1;
@@ -429,6 +453,7 @@ function position(shot, now) {
 }
 function step(now) {
   const g = game;
+  if (!g.tutorial) rechargePowerUps(now);
   g.targets = g.targets.filter(t => now < t.born + g.life);
   if (!g.tutorial && now >= g.next) {
     if (spawn(now) && g.initialSpawns) g.initialSpawns--;
@@ -496,6 +521,7 @@ function advance(now) {
     step(next);
   }
   if (game && !game.tutorial) {
+    updatePowerUps(now);
     if (game.penaltyUntil !== null && now >= game.penaltyUntil) {
       clearTimePenalty();
       game.penaltyUntil = null;
@@ -523,10 +549,9 @@ function rotate() {
   const next = (upcomingArm() + 1) % spiralArms.length;
   if (game.input !== null && !game.exploding) game.armIndex = next;
   else game.nextArm = next;
-  game.powerUps.rotate--;
+  usePowerUp('rotate', now);
   game.usedPowerUp = true;
   spiral.width = 0;
-  updatePowerUps();
 }
 $('rotate').onclick = rotate;
 function charge(input, exploding = false) {
@@ -571,9 +596,8 @@ function release(input, cancel = false) {
     });
   }
   if (game.exploding) {
-    game.powerUps.explode--;
+    usePowerUp('explode', now);
     game.usedPowerUp = true;
-    updatePowerUps();
   }
   game.ready = launch + regrowDuration;
   if (game.tutorial && game.fires < 5) {
