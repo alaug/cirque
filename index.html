@@ -36,7 +36,7 @@
         </div>
         <div id="board"></div>
         <footer>
-          <button id="add-time" aria-label="+Time" aria-describedby="add-time-remaining">+Time<span class="power-count" id="add-time-remaining"><span id="add-time-count">5</span><span class="sr-only"> remaining</span></span></button>
+          <button id="rotate" aria-label="Rotate" aria-describedby="rotate-remaining">Rotate<span class="power-count" id="rotate-remaining"><span id="rotate-count">15</span><span class="sr-only"> remaining</span></span></button>
           <button id="fire">Fire</button>
           <button id="explode" aria-label="Explode" aria-describedby="explode-remaining">Explode<span class="power-count" id="explode-remaining"><span id="explode-count">5</span><span class="sr-only"> remaining</span></span></button>
         </footer>
@@ -84,17 +84,18 @@
             <div id="tutorial-board" aria-hidden="true"><canvas id="tutorial-canvas"></canvas></div>
             <button id="tutorial-fire">Fire</button>
           </div>
-          <p>The next arm of the spiral turns purple when you hold Fire or Space. Release to fire its tip at a target. Each shot advances to the next arm in sequence. Hit targets to add time on the clock to keep playing.</p>
-          <p>Aim along the dotted line when shown. Smaller targets earn more points. Each hit adds 3 seconds to the clock.</p>
+          <p>The next arm of the spiral has a subtle glow and turns purple when you hold Fire or Space. Release to fire its tip at a target. Each shot advances to the next arm in sequence. Hit targets to add time on the clock to keep playing.</p>
+          <p>Aim along the dotted line when shown. Smaller targets earn more points. Each hit adds 2 seconds to the clock.</p>
           <button class="primary" id="try">Play</button>
         </div>
         <div class="tab-panel" id="tips" role="tabpanel" aria-labelledby="tips-tab" hidden>
-          <p>Tap +Time to add 10 seconds to the clock. Press R to change shot direction.</p>
-          <p>Hold Explode to charge all five arms, then release to fire them together. You get five uses each of +Time and Explode per game.</p>
+          <p>Tap Rotate to skip to the next arm that will fire. Press R to change shot direction.</p>
+          <p>Hold Explode to charge all five arms, then release to fire them together. You get 15 uses of Rotate and five uses of Explode per game.</p>
           <p>Targets move around the outer ring. They spin into view, stop spinning at full size, and spin back out as they shrink. Aim for a smaller target to earn more points.</p>
           <p>Watch for the occasional full spiral icon target. It is worth 15 base points at any size.</p>
           <p>Three consecutive hits earn 2× points; six earn 3×. A missed shot resets the streak, but an expired target does not.</p>
           <p>Difficulty changes the aiming guide and target limit: Easy shows the full line and allows 15 targets; Medium (default) shows half the line and allows 11; Hard hides the line and allows 7.</p>
+          <p>Turn on Show target ring in Settings to display the dashed outer ring. It is off by default.</p>
         </div>
       </div>
     </section>
@@ -114,6 +115,8 @@
           <div class="options" id="theme"><button>Standard</button><button>Neon</button></div>
           <h3>Difficulty</h3>
           <div class="options" id="difficulty"><button>Easy</button><button>Medium</button><button>Hard</button></div>
+          <h3>Show target ring</h3>
+          <div class="options"><button id="show-target-ring" aria-label="Show target ring" aria-pressed="false">Off</button></div>
         </div>
         <div class="tab-panel" id="about" role="tabpanel" aria-labelledby="about-tab" hidden>
           <p>created by: <strong>Austin Laugesen</strong></p>

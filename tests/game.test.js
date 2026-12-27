@@ -67,18 +67,24 @@ function setup(saved = null) {
     };
   }
   const pen = {
-    setTransform() {}, clearRect() {}, save() {}, setLineDash() {},
-    beginPath() {}, arc() {}, restore() {}, rect() {},
+    setTransform() {}, clearRect() {}, setLineDash() {}, set shadowBlur(value) { this.blur = value; },
+    save() {
+      (this.stack ??= []).push(Object.fromEntries(['lineWidth', 'lineJoin', 'strokeStyle', 'fillStyle', 'shadowColor', 'blur', 'alpha'].map(key => [key, this[key]])));
+    },
+    restore() {
+      Object.assign(this, this.stack.pop());
+    },
+    beginPath() {}, arc() {}, rect() {},
     translate(x, y) { translates.push({ x, y }); },
     rotate(angle) { rotations.push(angle); },
     scale(x, y) { scales.push({ x, y }); },
     fill(path) { fills.push({ path, color: this.fillStyle }); },
-    stroke(path) { strokes.push({ path, color: this.strokeStyle }); },
+    stroke(path) { strokes.push({ path, color: this.strokeStyle, width: this.lineWidth, blur: this.blur, shadow: this.shadowColor, alpha: this.alpha }); },
     drawImage(image, x, y, width, height) { images.push({ image, x, y, width, height }); },
     fillText() {},
     clip(rule) { clips.push(rule); },
     createLinearGradient() { const gradient = { stops: [], addColorStop(offset, color) { this.stops.push([offset, color]); } }; gradients.push(gradient); return gradient; },
-    set globalAlpha(value) { alphas.push(value); },
+    set globalAlpha(value) { this.alpha = value; alphas.push(value); },
     moveTo(x, y) { lines.push({ x, y }); },
     lineTo(x, y) { lines.push({ x, y }); }
   };
@@ -145,6 +151,7 @@ function setup(saved = null) {
       return vm.runInContext(`targetPosition(testTarget, ${now})`, context);
     },
     reverse: () => vm.runInContext('reverse()', context),
+    upcomingArm: () => vm.runInContext('upcomingArm()', context),
     spawn: now => vm.runInContext(`spawn(${now})`, context),
     draw: now => vm.runInContext(`draw(${now})`, context),
     targetSprite: color => vm.runInContext(`targetSprite('${color}')`, context),
@@ -181,7 +188,7 @@ function setup(saved = null) {
 
 test('the main spiral completes its entrance turn and then stays still in every difficulty', () => {
   for (const difficulty of ['Easy', 'Medium', 'Hard']) {
-    const { game, advance, angle, draw, rotations, scales } = setup({ difficulty });
+    const { game, advance, angle, draw, rotations, scales } = setup({ difficulty, showTargetRing: true });
     assert.equal(angle(), 0);
     draw(0);
     assert.deepEqual(scales, []);
@@ -300,8 +307,30 @@ test('the main game spiral uses the neon SVG when ready and preserves charging a
   assert.equal(game.shots.length, 1);
 });
 
+test('Neon keeps the full spiral glow while Fire charges, releases, and regenerates', () => {
+  const paths = Array.from(iconMarkup.matchAll(/<path[^>]* d="([^"]+)"/g), match => match[1]);
+  const { clock, neonImage, draw, charge, release, strokes, images } = setup({ theme: 'Neon' });
+  const image = neonImage();
+  image.complete = true;
+  image.naturalWidth = 768;
+  const glow = () => strokes.filter(entry => entry.width === 20 && entry.blur === 40 && entry.shadow === '#d72bca' && entry.alpha === .6);
+  for (const [now, phase] of [[.8, 'rest'], [.9, 'charge'], [1, 'release'], [1.15, 'contract'], [1.35, 'regrow'], [1.6, 'rest']]) {
+    clock.now = now * 1000;
+    if (phase === 'charge') charge('fire');
+    if (phase === 'release') release('fire');
+    strokes.length = images.length = 0;
+    draw(now);
+    if (phase === 'rest') {
+      assert.ok(images.some(entry => entry.image === image));
+      continue;
+    }
+    assert.deepEqual(glow().map(entry => entry.path.path), [paths[0], paths[2], paths[3], paths[4], paths[1]], phase);
+    assert.ok(glow().every(entry => entry.color.stops.some(([, color]) => color === '#6d22f0')), phase);
+  }
+});
+
 test('the outer guide starts rotating clockwise after entrance and resets for each game', () => {
-  const { clock, start, advance, draw, ringAngle, rotations } = setup();
+  const { clock, start, advance, draw, ringAngle, rotations } = setup({ showTargetRing: true });
   for (const now of [0, .4, .8]) {
     rotations.length = 0;
     advance(now);
@@ -322,6 +351,120 @@ test('the outer guide starts rotating clockwise after entrance and resets for ea
   assert.equal(ringAngle(5), 0);
   assert.equal(ringAngle(5.8), 0);
   assert.ok(Math.abs(ringAngle(6.8) - .105) < .00001);
+});
+
+test('the target ring toggle defaults off, persists, and applies immediately without hiding targets or aiming', () => {
+  assert.match(homeMarkup, /<h3>Show target ring<\/h3>\s*<div class="options"><button id="show-target-ring" aria-label="Show target ring" aria-pressed="false">Off<\/button>/);
+  const { game, element, storage, draw, strokes, images, targetSprite, palettes, showScreen } = setup();
+  const button = element('show-target-ring');
+  const ring = () => strokes.filter(entry => !entry.path && entry.width === 1.4);
+  assert.equal(button.textContent, 'Off');
+  assert.equal(button.getAttribute('aria-pressed'), false);
+  draw(.8);
+  assert.equal(ring().length, 0);
+  game.targets.push({ slot: 0, born: 0, x: 1, y: 0, color: 0 });
+  game.input = 'Space';
+  game.held = 0;
+  strokes.length = 0;
+  draw(.8);
+  assert.equal(ring().length, 0);
+  assert.ok(strokes.some(entry => !entry.path && entry.width === 2));
+  assert.ok(images.some(entry => entry.image === targetSprite(palettes()[0][0])));
+
+  button.onclick();
+  assert.equal(button.textContent, 'On');
+  assert.equal(button.getAttribute('aria-pressed'), true);
+  assert.equal(JSON.parse(storage.value).showTargetRing, true);
+  strokes.length = 0;
+  draw(.8);
+  assert.equal(ring().length, 1);
+  assert.ok(strokes.some(entry => !entry.path && entry.width === 2));
+
+  const restored = setup(JSON.parse(storage.value));
+  assert.equal(restored.element('show-target-ring').getAttribute('aria-pressed'), true);
+  restored.element('show-target-ring').onclick();
+  assert.equal(JSON.parse(restored.storage.value).showTargetRing, false);
+  assert.equal(restored.element('show-target-ring').textContent, 'Off');
+  strokes.length = 0;
+  showScreen('tutorial');
+  draw(.8);
+  assert.equal(ring().length, 1);
+  button.onclick();
+  strokes.length = 0;
+  draw(.8);
+  assert.equal(ring().length, 0);
+});
+
+test('a subtle aura marks the upcoming arm at rest, while firing, and in both themes', () => {
+  const paths = Array.from(iconMarkup.matchAll(/<path[^>]* d="([^"]+)"/g), match => match[1]);
+  for (const theme of ['Standard', 'Neon']) {
+    const { clock, element, draw, strokes, charge, release, upcomingArm, neonImage } = setup({ theme });
+    if (theme === 'Neon') {
+      neonImage().complete = true;
+      neonImage().naturalWidth = 768;
+    }
+    const aura = () => strokes.filter(entry => entry.width === 9 && entry.blur === 14);
+    const assertAura = (arm, now) => {
+      strokes.length = 0;
+      draw(now);
+      assert.deepEqual(aura().map(entry => entry.path.path), [paths[arm]]);
+      assert.equal(aura()[0].shadow, theme === 'Neon' ? '#d982ff' : '#9333ea');
+    };
+    assert.equal(upcomingArm(), 1);
+    assertAura(1, .8);
+    charge('fire');
+    assertAura(1, .8);
+    clock.now = 1000;
+    release('fire');
+    assert.equal(upcomingArm(), 2);
+    assertAura(2, 1);
+    assertAura(2, 2);
+    element('rotate').onclick();
+    assert.equal(upcomingArm(), 3);
+    assertAura(3, 2);
+    clock.now = 3000;
+    charge('fire');
+    assertAura(3, 3);
+    release('fire');
+    assert.equal(upcomingArm(), 4);
+    assertAura(4, 3);
+  }
+});
+
+test('Rotate changes the single-arm charge, skips the next shot after a release, and wraps', () => {
+  const { game, clock, element, charge, release, upcomingArm } = setup();
+  charge('fire');
+  element('rotate').onclick();
+  assert.equal(game.armIndex, 2);
+  assert.equal(upcomingArm(), 2);
+  release('fire');
+  assert.equal(game.shots.at(-1).armIndex, 2);
+  assert.equal(upcomingArm(), 3);
+  for (let i = 0; i < 3; i++) element('rotate').onclick();
+  assert.equal(upcomingArm(), 1);
+  clock.now = 1000;
+  charge('fire');
+  release('fire');
+  assert.equal(game.shots.at(-1).armIndex, 1);
+  assert.equal(upcomingArm(), 2);
+  assert.equal(game.powerUps.rotate, 11);
+  assert.equal(game.usedPowerUp, true);
+});
+
+test('Rotate preserves an Explode in progress and changes only its next single-arm shot', () => {
+  const { game, clock, element, charge, release, upcomingArm } = setup();
+  charge('explode', true);
+  element('rotate').onclick();
+  assert.equal(upcomingArm(), 2);
+  release('explode');
+  assert.deepEqual(Array.from(game.shots, shot => shot.armIndex), [0, 1, 2, 3, 4]);
+  assert.equal(game.powerUps.explode, 4);
+  assert.equal(upcomingArm(), 2);
+  clock.now = 1000;
+  charge('fire');
+  release('fire');
+  assert.equal(game.shots.at(-1).armIndex, 2);
+  assert.equal(upcomingArm(), 3);
 });
 
 test('targets move together around the outer guide without spinning their artwork at full size', () => {
@@ -507,7 +650,7 @@ test('Fire is visually primary at rest and reverses its colors only while chargi
 });
 
 test('all game footer buttons and their labels suppress text selection and touch callouts', () => {
-  assert.match(homeMarkup, /<footer>[\s\S]*?<button id="add-time"[\s\S]*?<button id="fire">Fire<\/button>[\s\S]*?<button id="explode"[\s\S]*?<\/footer>/);
+  assert.match(homeMarkup, /<footer>[\s\S]*?<button id="rotate"[\s\S]*?<button id="fire">Fire<\/button>[\s\S]*?<button id="explode"[\s\S]*?<\/footer>/);
   assert.match(styles, /footer button\s*\{[^}]*touch-action: none;/);
   assert.match(styles, /footer button, footer button \*\s*\{[^}]*-webkit-user-select: none; user-select: none; -webkit-touch-callout: none;/);
 });
@@ -529,18 +672,20 @@ test('the game view blocks copy and context menus without affecting other screen
 
 test('holding game controls suppresses context menus without changing their button behavior', () => {
   const { game, clock, element } = setup();
-  for (const id of ['add-time', 'fire', 'explode']) {
+  for (const id of ['rotate', 'fire', 'explode']) {
     const button = element(id);
     let prevented = false;
     button.oncontextmenu({ preventDefault() { prevented = true; } });
     assert.equal(prevented, true, id);
   }
 
-  const addTime = element('add-time');
-  assert.equal(addTime.onpointerdown, undefined);
-  addTime.onclick();
-  assert.equal(game.powerUps.addTime, 4);
-  assert.equal(game.deadline, 40);
+  const rotate = element('rotate');
+  assert.equal(rotate.onpointerdown, undefined);
+  rotate.onclick();
+  assert.equal(game.powerUps.rotate, 14);
+  assert.equal(game.armIndex, 1);
+  assert.equal(game.nextArm, 2);
+  assert.equal(game.deadline, 30);
 
   for (const [id, exploding] of [['fire', false], ['explode', true]]) {
     const button = element(id);
@@ -734,38 +879,39 @@ test('bonus targets award 15 base points at any size and use the current streak 
   assert.equal(game.streak, 3);
   assert.equal(element('score').textContent, 60);
   assert.equal(JSON.parse(storage.value).best, 60);
-  assert.equal(game.deadline, 39);
+  assert.equal(game.deadline, 36);
 });
 
-test('each hit adds three seconds to the current deadline', () => {
+test('each hit adds two seconds to the current deadline', () => {
   const { game, element, advance, hitAt } = setup();
   assert.equal(game.deadline, 30);
   assert.equal(element('time').textContent, '30');
 
   hitAt(5);
   advance(5);
-  assert.equal(game.deadline, 33);
+  assert.equal(game.deadline, 32);
   assert.equal(game.score > 0, true);
-  assert.equal(element('time').textContent, 28);
+  assert.equal(element('time').textContent, 27);
 
   hitAt(10);
   advance(10);
-  assert.equal(game.deadline, 36);
-  assert.equal(element('time').textContent, 26);
+  assert.equal(game.deadline, 34);
+  assert.equal(element('time').textContent, 24);
   assert.equal(game.targets.length, 0);
   assert.equal(game.shots.length, 0);
 });
 
-test('a hit preserves time added by the power-up and can exceed 30 seconds', () => {
+test('hits can exceed 30 seconds and Rotate does not change the deadline', () => {
   const { game, clock, element, advance, hitAt } = setup();
-  clock.now = 5000;
-  element('add-time').onclick();
-  assert.equal(game.deadline, 40);
-
-  hitAt(6);
-  advance(6);
-  assert.equal(game.deadline, 43);
-  assert.equal(element('time').textContent, 37);
+  for (let now = 1; now <= 4; now++) {
+    hitAt(now);
+    advance(now);
+  }
+  assert.equal(game.deadline, 38);
+  clock.now = 4000;
+  element('rotate').onclick();
+  assert.equal(game.deadline, 38);
+  assert.equal(element('time').textContent, 34);
 });
 
 test('three and six consecutive hits apply 2x and 3x to the hit and HUD, with a 3x cap', () => {
@@ -1179,24 +1325,26 @@ for (const [difficulty, cap] of [['Easy', 15], ['Medium', 11], ['Hard', 7]]) {
   });
 }
 
-test('+Time has five independent uses and disables at zero without changing the deadline afterward', () => {
+test('Rotate has 15 independent uses and disables at zero without changing the deadline', () => {
   const { game, element } = setup();
-  const button = element('add-time');
-  assert.equal(element('add-time-count').textContent, '5');
+  const button = element('rotate');
+  assert.match(homeMarkup, /<button id="rotate" aria-label="Rotate" aria-describedby="rotate-remaining">Rotate<span class="power-count" id="rotate-remaining"><span id="rotate-count">15<\/span><span class="sr-only"> remaining<\/span>/);
+  assert.equal(element('rotate-count').textContent, '15');
   assert.equal(button.disabled, false);
   assert.equal(element('explode-count').textContent, '5');
   assert.equal(element('explode').disabled, false);
 
-  for (let remaining = 4; remaining >= 0; remaining--) {
+  for (let remaining = 14; remaining >= 0; remaining--) {
     button.onclick();
-    assert.equal(game.powerUps.addTime, remaining);
-    assert.equal(element('add-time-count').textContent, String(remaining));
+    assert.equal(game.powerUps.rotate, remaining);
+    assert.equal(element('rotate-count').textContent, String(remaining));
     assert.equal(button.disabled, remaining === 0);
-    assert.equal(game.deadline, 30 + (5 - remaining) * 10);
+    assert.equal(game.deadline, 30);
   }
   button.onclick();
-  assert.equal(game.powerUps.addTime, 0);
-  assert.equal(game.deadline, 80);
+  assert.equal(game.powerUps.rotate, 0);
+  assert.equal(game.nextArm, 1);
+  assert.equal(game.deadline, 30);
   assert.equal(game.powerUps.explode, 5);
   assert.equal(element('explode').disabled, false);
   assert.equal(game.usedPowerUp, true);
@@ -1229,8 +1377,8 @@ test('Explode consumes a use only when released, fires five arms, and cannot cha
     assert.deepEqual(Array.from(game.shots.slice(-5), shot => shot.armIndex), [0, 1, 2, 3, 4]);
   }
   assert.equal(game.usedPowerUp, true);
-  assert.equal(game.powerUps.addTime, 5);
-  assert.equal(element('add-time').disabled, false);
+  assert.equal(game.powerUps.rotate, 15);
+  assert.equal(element('rotate').disabled, false);
   clock.now = 5000;
   advance(5);
   const shots = game.shots.length;
@@ -1248,24 +1396,24 @@ test('Explode consumes a use only when released, fires five arms, and cannot cha
 
 test('both power-up counts and buttons reset when retry starts a new game', () => {
   const { game, clock, element, advance, charge, release, currentGame } = setup();
-  for (let i = 0; i < 5; i++) element('add-time').onclick();
+  for (let i = 0; i < 15; i++) element('rotate').onclick();
   for (let i = 0; i < 5; i++) {
     clock.now = i * 1000;
     charge('explode', true);
     release('explode');
   }
-  assert.equal(element('add-time').disabled, true);
+  assert.equal(element('rotate').disabled, true);
   assert.equal(element('explode').disabled, true);
 
   clock.now = game.deadline * 1000;
   advance(game.deadline);
   assert.equal(element('over').hidden, false);
   element('retry').onclick();
-  assert.equal(currentGame().powerUps.addTime, 5);
+  assert.equal(currentGame().powerUps.rotate, 15);
   assert.equal(currentGame().powerUps.explode, 5);
-  assert.equal(element('add-time-count').textContent, '5');
+  assert.equal(element('rotate-count').textContent, '15');
   assert.equal(element('explode-count').textContent, '5');
-  assert.equal(element('add-time').disabled, false);
+  assert.equal(element('rotate').disabled, false);
   assert.equal(element('explode').disabled, false);
   assert.equal(currentGame().usedPowerUp, false);
 });

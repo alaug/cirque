@@ -28,10 +28,10 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 ## **3.1 Board Layout & Central Radial Pattern**
 
 * **Layout Integrity:** Visual alignment, boundary constraints, and HUD positioning adhere to the game board reference specification.  
-* **HUD & Controls:** Time is at the upper left and Score at the upper right of the play field. The bottom row has three equal, independently separated sections: +Time, Fire, and Explode. Fire is the primary action: it has a solid purple fill with white text at rest and reverses to the theme background with purple text while charging. Explode keeps its own charged appearance. Fire charges and fires one arm; Explode charges and fires all five. Both use hold-to-charge and release-to-fire behavior. Footer labels and counts cannot be selected or opened in a copy menu when held; +Time activates once per click, not repeatedly while held.
+* **HUD & Controls:** Time is at the upper left and Score at the upper right of the play field. The bottom row has three equal, independently separated sections: Rotate, Fire, and Explode. Fire is the primary action: it has a solid purple fill with white text at rest and reverses to the theme background with purple text while charging. Explode keeps its own charged appearance. Fire charges and fires one arm; Explode charges and fires all five. Both use hold-to-charge and release-to-fire behavior. Footer labels and counts cannot be selected or opened in a copy menu when held; Rotate activates once per click, not repeatedly while held.
 * **Board Input:** Holding or right-clicking anywhere in the game view does not select content or open a copy/context menu. The game controls retain their normal behavior.
-* **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg` in Standard mode and the glowing `cirque-spiral-neon-icon.svg` artwork in Neon mode. On each game start it grows from zero to full size with one clockwise entrance turn, matching the home icon's 0.8-second duration and easing, then stays still. With reduced motion enabled it appears at full size immediately without the entrance turn. All five arms take turns aiming and firing in sequence, wrapping back to the first after the fifth; the charging and firing animations remain visible in both themes.
-* **Outer Guide:** The dashed outer circle remains at full size throughout the game. After the centerpiece entrance, it slowly rotates clockwise at 0.105 radians per second together with the targets, without changing its radius.
+* **Centerpiece:** The game spiral uses the same five sweeping arms and gradient colors as `cirque-spiral.svg` in Standard mode and the glowing `cirque-spiral-neon-icon.svg` artwork in Neon mode. On each game start it grows from zero to full size with one clockwise entrance turn, matching the home icon's 0.8-second duration and easing, then stays still. With reduced motion enabled it appears at full size immediately without the entrance turn. All five arms take turns aiming and firing in sequence, wrapping back to the first after the fifth; a subtle aura marks the next arm to fire, and the charging and firing animations remain visible in both themes.
+* **Outer Guide:** The dashed outer circle is hidden by default and can be shown with the Show target ring setting. When shown, it remains at full size throughout the game and, after the centerpiece entrance, slowly rotates clockwise at 0.105 radians per second together with the targets, without changing its radius.
 * **Rotational Dynamics:** The primary central spiral does not rotate during active play after its entrance. Surrounding targets move together around the outer guide and spin around their own centers only while entering and exiting.
 
 ## **3.2 Target Spirals Lifecycle**
@@ -44,8 +44,8 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 
 ## **3.3 Release Mechanic (Arm-to-Tip Transition)**
 
-* **Hold Phase (Charge):** When the player presses and holds Fire, the selected arm fills from its outer tip toward its inner tip using the spiral gradient's darkest purple (`#4c1688`). A partial charge finishes filling in the same direction on release. The charged arm and fired tip retain this color in both themes; release contraction, launch, and regeneration animations are unchanged.
-* **Aiming Guide:** While charging Fire or Explode, Easy shows each armed trajectory from its tip to the outer rim, Medium shows half that distance, and Hard hides the trajectory. The outer board guide remains visible in every mode.
+* **Hold Phase (Charge):** When the player presses and holds Fire, the selected arm fills from its outer tip toward its inner tip using the spiral gradient's darkest purple (`#4c1688`). A partial charge finishes filling in the same direction on release. The charged arm and fired tip retain this color in both themes; release contraction, launch, and regeneration animations are unchanged. Neon mode keeps the spiral's glow throughout charging, firing, and regeneration.
+* **Aiming Guide:** While charging Fire or Explode, Easy shows each armed trajectory from its tip to the outer rim, Medium shows half that distance, and Hard hides the trajectory. The outer board guide is controlled independently by Show target ring.
 * **Release Phase (Morph):** Upon button release, the fully purple arm contracts from its interior root toward its outer tip, leaving approximately the last 15 CSS pixels as the projectile.
 * **Inertial Trajectory:** The curved tip launches along a linear vector tangent to the selected arm's position. The difficulty determines its speed, and the current shot direction determines which way it travels.
 * **Hub Regeneration:** Immediately following launch, a replacement arm interpolates back into the empty spiral slot.
@@ -66,12 +66,12 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 ## **3.5 Game Timer**
 
 * **Active Clock:** The game runs on a continuous countdown clock starting at 30 seconds.
-* **Target Hit Bonus:** Successful collision with any active target immediately adds 3 seconds to the current clock. Multiple hits add 3 seconds each; there is no cap.
+* **Target Hit Bonus:** Successful collision with any active target immediately adds 2 seconds to the current clock. Multiple hits add 2 seconds each; there is no cap.
 
 ## **3.6 In-Game Power-Ups**
 
-* **Power-Up Counts:** +Time and Explode each start with 5 uses per game, shown to the right of their labels. Each successful use decrements that power-up's count by 1; at 0 its button is disabled. Both counts reset to 5 when a new game starts.
-* **+Time Power-Up:** Each activation adds 10 seconds to the current clock and consumes one use.
+* **Power-Up Counts:** Rotate starts with 15 uses and Explode with 5 per game, shown to the right of their labels. Each successful use decrements that power-up's count by 1; at 0 its button is disabled. Both counts reset when a new game starts.
+* **Rotate Power-Up:** Each activation advances the upcoming firing arm to the next arm in sequence, wrapping after the fifth; it consumes one use. During a single-arm charge it changes the arm that will fire. After a shot or during Explode it changes the next single-arm shot without interrupting the current firing animation.
 * **Explode Power-Up:** Hold Explode to charge all five arms together from their outer tips inward in the darkest purple. Releasing fires all five tips simultaneously along their own tangential trajectories, using the existing release and regeneration animations. A quick tap finishes the charge before launching. Fire and Explode share the same cooldown and cannot charge concurrently. Canceled input does not fire, consume a use, or count as a power-up use. After Explode, single-arm firing resumes at the arm that was next in sequence. Focused Explode also supports holding and releasing Space or Enter.
 * **Reverse Power-Up:** Press R to instantaneously reverse the direction of subsequent shots (toggling between clockwise and counter-clockwise trajectories) without rotating the central spiral or changing shot speed.
 
@@ -85,7 +85,7 @@ All player telemetry must be stored client-side via Web Storage (`localStorage` 
 | **Games Played** | Cumulative total of started game sessions | Integer |
 | **Longest Game** | Peak single-session duration survived | Duration (MM:SS) |
 | **Highest Streak** | Lifetime peak number of consecutive hits achieved in a single session; saved as soon as it is reached | Integer |
-| **Games Without Power-Ups** | Total finished sessions completed without activating +Time, Explode, or Reverse | Integer |
+| **Games Without Power-Ups** | Total finished sessions completed without activating Rotate, Explode, or Reverse | Integer |
 | **Games by Difficulty** | Distribution of started games categorized by the selected difficulty (Easy, Medium, Hard); historical board-size counts cannot be attributed to a difficulty and are not carried forward | Key-Value Map |
 | **Days Since Last Game** | Real-time delta between current date and prior game timestamp | Integer (Days) |
 
@@ -94,7 +94,7 @@ All player telemetry must be stored client-side via Web Storage (`localStorage` 
 A lightweight, non-intrusive onboarding module presenting concise instruction:
 
 * **Interactive Basics:** Show the main game's five spiral arms and Fire button, with "Hit Fire 5 times." above the visual. The spiral, outer ring, and targets share the same scrollable flow as the instructions and cannot overlap them. Each completed Fire action advances through the arms; canceled holds do not count. After the fifth action, introduce a stationary target aligned with the next arm and prompt "Fire to hit the target." Hitting it shows the burst feedback and immediately returns to "Hit Fire 5 times." for another round of practice. The tutorial uses the main game's charging, firing, and hit animations without affecting player statistics.
-* *"The next arm of the spiral turns purple when you hold Fire or Space. Release to fire its tip at a target. Each shot advances to the next arm in sequence. Hit targets to add time on the clock to keep playing."*
+* *"The next arm of the spiral has a subtle glow and turns purple when you hold Fire or Space. Release to fire its tip at a target. Each shot advances to the next arm in sequence. Hit targets to add time on the clock to keep playing."*
 
 # **6\. "More" Menu Requirements**
 
@@ -104,6 +104,7 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
   * **Standard Theme:** Clean, high-contrast flat aesthetic against a pure white base.  
   * **Neon Theme:** High-saturation, luminescent visual accents with dark canvas contrast.  
 * **Difficulty Modes:** Configurable selector supporting Easy, Medium (default), and Hard balancing profiles. The selected mode applies to the next game and is saved locally.
+* **Show Target Ring:** Toggle that shows or hides the dashed outer ring, defaulting to off. It is saved locally and applies immediately, including in the tutorial; it does not change the difficulty's aiming guide or target visibility.
 
 ## **6.2 About**
 
@@ -119,7 +120,7 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
 
 * **Performance & Rendering:** Single Page Application (SPA) architecture rendering all dynamic elements via HTML5 Canvas, WebGL, or Hardware-Accelerated SVG/CSS to enforce consistent 60 frames per second (fps).  
 * **Viewport Adaptability:** Mobile-first touch optimization supporting dynamic aspect ratios, prevent-zoom gesture locks, and touch-drag cancellations, while preserving input fidelity on desktop pointer devices.  
-* **State Persistence:** Local client storage engine handles instantaneous retrieval and mutations for Stats tracking, Theme profile, and Difficulty selection without network dependencies.
+* **State Persistence:** Local client storage engine handles instantaneous retrieval and mutations for Stats tracking, Theme profile, Difficulty selection, and Show target ring without network dependencies.
 * **Apple Touch Icon:** The home-screen icon uses the neon spiral artwork on a solid dark background in an opaque 180x180 PNG, published as `apple-touch-icon.png` and linked from the page head. The artwork is scaled to 120% of its original size within that canvas. The source SVG keeps only the central spiral and its own glow, without the surrounding tile or background glow.
 
 # **8\. Open Items & Design Assets Needed**
@@ -134,5 +135,5 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
 | Medium (default) | 2.95 | 0.78 | 9 | 2 | Half line | 11 |
 | Hard | 3.33 | 0.69 | 6 | 1.2 | Hidden | 7 |
 
-Open [Cirque](../index.html) directly in a modern browser or serve the repository root as a static site. Hold Fire or Space to aim, then release to fire. Hold Explode and release to fire all five arms together. Tap +Time to add 10 seconds. +Time and Explode each have five uses per game. Press R to switch shot direction. The back arrow ends the game. Statistics group games by the starting target ring radius: Small below 160px, Medium from 160px to below 230px, and Large from 230px.
+Open [Cirque](../index.html) directly in a modern browser or serve the repository root as a static site. Hold Fire or Space to aim, then release to fire. Hold Explode and release to fire all five arms together. Tap Rotate to skip to the next firing arm; it has 15 uses per game, while Explode has five. Press R to switch shot direction. The back arrow ends the game. Statistics group games by difficulty: Easy, Medium, and Hard.
 

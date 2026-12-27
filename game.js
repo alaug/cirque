@@ -16,7 +16,7 @@ const profiles = {
   Hard:   { speed: 1.33, interval: .69, life: 6, shrink: 1.2, targetCap: 7, aimFraction: 0 }
 };
 const data = {
-  theme: 'Standard', difficulty: 'Medium', best: 0, highestStreak: 0, played: 0, longest: 0,
+  theme: 'Standard', difficulty: 'Medium', showTargetRing: false, best: 0, highestStreak: 0, played: 0, longest: 0,
   plain: 0, last: null, difficulties: { Easy: 0, Medium: 0, Hard: 0 }
 };
 const storageKey = 'cirque.v1';
@@ -56,6 +56,14 @@ function settings() {
       };
     }
   }
+  const targetRing = $('show-target-ring');
+  targetRing.textContent = data.showTargetRing ? 'On' : 'Off';
+  targetRing.setAttribute('aria-pressed', data.showTargetRing);
+  targetRing.onclick = () => {
+    data.showTargetRing = !data.showTargetRing;
+    settings();
+    save();
+  };
 }
 settings();
 
@@ -99,6 +107,7 @@ const releaseDuration = .18;
 const regrowDuration = .22;
 const tipLength = 15;
 const powerUpLimit = 5;
+const rotateLimit = 15;
 const bonusTargetPoints = 15;
 const bonusTargetInterval = 8;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -282,7 +291,7 @@ function resetTutorial() {
   game = {
     ...profiles.Medium, start: now, deadline: Infinity, direction: 1, aimFraction: 1,
     life: Infinity, score: 0, targets: [], shots: [], bursts: [], next: Infinity,
-    ready: now, input: null, release: null, armIndex: 1, exploding: false,
+    ready: now, input: null, release: null, armIndex: 1, nextArm: null, exploding: false,
     tutorial: true, fires: 0, hit: false
   };
   $('tutorial-prompt').textContent = 'Hit Fire 5 times.';
@@ -311,9 +320,9 @@ function start() {
   angle = 0;
   game = {
     ...profiles[data.difficulty], start: now, deadline: now + 30, direction: 1,
-    usedPowerUp: false, powerUps: { addTime: powerUpLimit, explode: powerUpLimit },
+    usedPowerUp: false, powerUps: { rotate: rotateLimit, explode: powerUpLimit },
     score: 0, streak: 0, bestStreak: 0, multiplier: 1, targets: [], shots: [], bursts: [], offset: Math.random() * tau,
-    ready: now, input: null, release: null, armIndex: 1, exploding: false,
+    ready: now, input: null, release: null, armIndex: 1, nextArm: null, exploding: false,
     next: now + entranceDuration, initialSpawns: 6, spawnsSinceBonus: 0
   };
   for (const id of ['fire', 'explode']) $(id).classList.remove('charging');
@@ -330,7 +339,7 @@ function start() {
   advance(now);
 }
 function updatePowerUps() {
-  for (const [id, count] of [['add-time', game.powerUps.addTime], ['explode', game.powerUps.explode]]) {
+  for (const [id, count] of [['rotate', game.powerUps.rotate], ['explode', game.powerUps.explode]]) {
     $(`${id}-count`).textContent = String(count);
     $(id).disabled = count === 0;
   }
@@ -443,7 +452,7 @@ function step(now) {
         data.highestStreak = Math.max(data.highestStreak, g.bestStreak);
         if (record) save();
         $('score').textContent = g.score;
-        g.deadline += 3;
+        g.deadline += 2;
       }
       g.bursts.push({ ...t, r, hit: now, reward });
       g.targets.splice(g.targets.indexOf(t), 1);
@@ -474,21 +483,31 @@ function reverse() {
   game.direction *= -1;
   game.usedPowerUp = true;
 }
-$('add-time').onclick = () => {
+function upcomingArm() {
+  if (game.nextArm !== null) return game.nextArm;
+  return (game.armIndex + (game.release && !game.exploding ? 1 : 0)) % spiralArms.length;
+}
+function rotate() {
   const now = performance.now() / 1000;
   advance(now);
-  if (!game || game.tutorial || !game.powerUps.addTime) return;
-  game.powerUps.addTime--;
-  game.deadline += 10;
+  if (!game || game.tutorial || !game.powerUps.rotate) return;
+  const next = (upcomingArm() + 1) % spiralArms.length;
+  if (game.input !== null && !game.exploding) game.armIndex = next;
+  else game.nextArm = next;
+  game.powerUps.rotate--;
   game.usedPowerUp = true;
+  spiral.width = 0;
   updatePowerUps();
-  advance(now);
-};
+}
+$('rotate').onclick = rotate;
 function charge(input, exploding = false) {
   const now = performance.now() / 1000;
   advance(now);
   if (!game || game.input !== null || now < game.ready || (exploding && (game.tutorial || !game.powerUps.explode))) return;
-  if (game.release && !game.exploding) {
+  if (game.nextArm !== null) {
+    game.armIndex = game.nextArm;
+    game.nextArm = null;
+  } else if (game.release && !game.exploding) {
     game.armIndex = (game.armIndex + 1) % spiralArms.length;
   }
   game.exploding = exploding;
@@ -536,7 +555,7 @@ function release(input, cancel = false) {
 }
 const fire = $('fire');
 const tutorialFire = $('tutorial-fire');
-for (const button of [$('add-time'), fire, $('explode'), tutorialFire]) {
+for (const button of [$('rotate'), fire, $('explode'), tutorialFire]) {
   button.oncontextmenu = e => e.preventDefault();
 }
 for (const button of [fire, $('explode'), tutorialFire]) {
@@ -691,7 +710,17 @@ function paintArm(pen, arm, paint, ribbon) {
   pen.stroke(arm.path);
   pen.restore();
 }
-function paintNeonArm(pen, arm, index, ribbon) {
+function paintNeonGlow(pen, arm, index) {
+  pen.save();
+  pen.shadowColor = '#d72bca';
+  pen.shadowBlur = 40;
+  pen.globalAlpha = .6;
+  pen.lineWidth = 20;
+  pen.strokeStyle = neonArmGradient(pen, index, neonArmStops.tube);
+  pen.stroke(arm.path);
+  pen.restore();
+}
+function paintNeonArm(pen, arm, index, ribbon, main = false, glow = true) {
   pen.save();
   if (ribbon) pen.clip(ribbon);
   pen.lineJoin = 'round';
@@ -699,16 +728,18 @@ function paintNeonArm(pen, arm, index, ribbon) {
   const body = neonArmGradient(pen, index, neonArmStops.body);
   const core = neonArmGradient(pen, index, neonArmStops.core);
   pen.shadowColor = '#d72bca';
-  pen.shadowBlur = 14;
-  pen.globalAlpha = .6;
-  pen.lineWidth = 20;
   pen.strokeStyle = tube;
-  pen.stroke(arm.path);
+  if (glow) {
+    pen.shadowBlur = main ? 40 : 14;
+    pen.globalAlpha = .6;
+    pen.lineWidth = 20;
+    pen.stroke(arm.path);
+  }
   pen.shadowBlur = 0;
   pen.globalAlpha = .72;
   pen.fillStyle = body;
   pen.fill(arm.path);
-  pen.shadowBlur = 6;
+  pen.shadowBlur = main ? 12 : 6;
   pen.globalAlpha = .7;
   pen.lineWidth = 19;
   pen.stroke(arm.path);
@@ -746,13 +777,29 @@ function drawChargingArm(armIndex, now, chargeColor, state = game, size = hub * 
   }
 }
 
+function drawArmAura(arms, dark) {
+  ctx.save();
+  const size = hub * 2.18;
+  ctx.translate(-size / 2, -size / 2);
+  ctx.scale(size / 568, size / 568);
+  ctx.translate(-5, -14);
+  ctx.globalAlpha = dark ? .38 : .3;
+  ctx.shadowColor = dark ? '#d982ff' : '#9333ea';
+  ctx.shadowBlur = 14;
+  ctx.strokeStyle = dark ? '#d982ff' : '#9333ea';
+  ctx.lineWidth = 9;
+  ctx.lineJoin = 'round';
+  for (const armIndex of arms) ctx.stroke(spiralArms[armIndex].path);
+  ctx.restore();
+}
+
 function drawSpiral(entrance, now, purple) {
   if (!entrance) return;
   const size = hub * 2.18;
   const neon = data.theme === 'Neon';
   const active = game.input !== null || (game.release && now < game.release.regrow);
   const artwork = neon && !active && neonSpiralImage?.complete && neonSpiralImage.naturalWidth;
-  if (!artwork && !spiral.width) {
+  if (!neon && !spiral.width) {
     spiral.width = spiral.height = Math.ceil(size * Math.max(2, devicePixelRatio));
     const pen = spiral.getContext('2d');
     pen.scale(spiral.width / 568, spiral.height / 568);
@@ -761,8 +808,7 @@ function drawSpiral(entrance, now, purple) {
     pen.lineJoin = 'round';
     for (const [index, arm] of spiralArms.entries()) {
       if (!game.exploding && index !== game.armIndex) {
-        if (neon) paintNeonArm(pen, arm, index);
-        else paintArm(pen, arm, armGradient(pen, arm));
+        paintArm(pen, arm, armGradient(pen, arm));
       }
     }
   }
@@ -778,19 +824,29 @@ function drawSpiral(entrance, now, purple) {
     ctx.translate(-178, -151);
     ctx.drawImage(neonSpiralImage, 0, 0, 768, 768);
     ctx.restore();
+  } else {
+    if (!neon) ctx.drawImage(spiral, -size / 2, -size / 2, size, size);
+    ctx.save();
+    ctx.translate(-size / 2, -size / 2);
+    ctx.scale(size / 568, size / 568);
+    ctx.translate(-5, -14);
+    ctx.lineWidth = 4.05;
+    ctx.lineJoin = 'round';
+    const armed = game.exploding ? Array.from(spiralArms.keys()) : [game.armIndex];
+    if (neon) {
+      for (const [index, arm] of spiralArms.entries()) {
+        if (!armed.includes(index)) paintNeonArm(ctx, arm, index, null, true);
+      }
+      if (active) for (const index of armed) paintNeonGlow(ctx, spiralArms[index], index);
+    }
+    for (const armIndex of armed) {
+      const base = neon ? ribbon => paintNeonArm(ctx, spiralArms[armIndex], armIndex, ribbon, true, !active) : null;
+      drawChargingArm(armIndex, now, purple, game, size, tipLength, base);
+    }
     ctx.restore();
-    return;
   }
-  ctx.drawImage(spiral, -size / 2, -size / 2, size, size);
-  ctx.translate(-size / 2, -size / 2);
-  ctx.scale(size / 568, size / 568);
-  ctx.translate(-5, -14);
-  ctx.lineWidth = 4.05;
-  ctx.lineJoin = 'round';
-  for (const armIndex of game.exploding ? spiralArms.keys() : [game.armIndex]) {
-    const base = neon ? ribbon => paintNeonArm(ctx, spiralArms[armIndex], armIndex, ribbon) : null;
-    drawChargingArm(armIndex, now, purple, game, size, tipLength, base);
-  }
+  const auraArms = game.exploding && active ? Array.from(spiralArms.keys()) : [upcomingArm()];
+  drawArmAura(auraArms, neon);
   ctx.restore();
 }
 function drawProjectile(shot, now, purple) {
@@ -1046,11 +1102,13 @@ function draw(now) {
   ctx.translate(cx, cy);
   const entrance = spiralScale(now);
   const ring = ringAngle(now);
-  ctx.save();
-  if (ring) ctx.rotate(ring);
-  ctx.setLineDash([2, 6]);
-  circle(0, 0, orbit, dark ? '#56407a' : '#d6c9f7', 1.4);
-  ctx.restore();
+  if (data.showTargetRing) {
+    ctx.save();
+    if (ring) ctx.rotate(ring);
+    ctx.setLineDash([2, 6]);
+    circle(0, 0, orbit, dark ? '#56407a' : '#d6c9f7', 1.4);
+    ctx.restore();
+  }
   ctx.setLineDash([]);
   if (dark) {
     ctx.shadowBlur = 8;
