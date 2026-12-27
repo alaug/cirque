@@ -859,26 +859,98 @@ test('bonus targets award 15 base points at any size and use the current streak 
   assert.equal(game.streak, 3);
   assert.equal(element('score').textContent, 60);
   assert.equal(JSON.parse(storage.value).best, 60);
-  assert.equal(game.deadline, 36);
+  assert.equal(game.deadline, 39);
 });
 
-test('each hit adds two seconds to the current deadline', () => {
+test('each hit adds three seconds to the current deadline', () => {
   const { game, element, advance, hitAt } = setup();
   assert.equal(game.deadline, 30);
   assert.equal(element('time').textContent, '30');
 
   hitAt(5);
   advance(5);
-  assert.equal(game.deadline, 32);
+  assert.equal(game.deadline, 33);
   assert.equal(game.score > 0, true);
-  assert.equal(element('time').textContent, 27);
+  assert.equal(element('time').textContent, 28);
 
   hitAt(10);
   advance(10);
-  assert.equal(game.deadline, 34);
-  assert.equal(element('time').textContent, 24);
+  assert.equal(game.deadline, 36);
+  assert.equal(element('time').textContent, 26);
   assert.equal(game.targets.length, 0);
   assert.equal(game.shots.length, 0);
+});
+
+test('each missed shot deducts one second and shows feedback beside Time', () => {
+  assert.match(homeMarkup, /<div class="timer">Time<strong id="time">30<\/strong><span id="time-penalty" aria-hidden="true"><\/span><span class="sr-only" id="time-announcement" role="status"><\/span><\/div>/);
+  assert.match(styles, /#time-penalty\s*\{[^}]*position: absolute;[^}]*left: calc\(100% \+ 6px\)/);
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*#time-penalty\.visible\s*\{\s*animation: none; opacity: 1;/);
+  const { game, orbit, element, advance } = setup();
+  const indicator = element('time-penalty');
+  assert.equal(indicator.textContent, '');
+  game.shots.push({ radius: orbit + 33, angle: 0, speed: 0, launch: 2 });
+  advance(2);
+  assert.equal(game.deadline, 29);
+  assert.equal(element('time').textContent, 27);
+  assert.equal(indicator.textContent, '-1s');
+  assert.equal(indicator.classList.contains('visible'), true);
+  assert.equal(element('time-announcement').textContent, '1 second deducted.');
+  advance(2.7);
+  assert.equal(indicator.classList.contains('visible'), true);
+  advance(2.8);
+  assert.equal(indicator.classList.contains('visible'), false);
+  assert.equal(indicator.textContent, '');
+  assert.equal(element('time-announcement').textContent, '');
+
+  game.shots.push({ radius: orbit + 33, angle: 0, speed: 0, launch: 3 });
+  advance(3);
+  assert.equal(game.deadline, 28);
+  assert.equal(indicator.textContent, '-1s');
+  assert.equal(indicator.classList.contains('visible'), true);
+});
+
+test('simultaneous misses each deduct a second and resolve before same-frame hits', () => {
+  const { game, orbit, element, advance, hitAt } = setup();
+  hitAt(2, 2);
+  for (let i = 0; i < 3; i++) game.shots.push({ radius: orbit + 33, angle: 0, speed: 0, launch: 2 });
+  advance(2);
+  assert.equal(game.deadline, 30);
+  assert.equal(game.streak, 1);
+  assert.equal(element('time-penalty').textContent, '-3s');
+  assert.equal(element('time-announcement').textContent, '3 seconds deducted.');
+});
+
+test('a final miss ends the game at zero and shows the deduction without rewinding elapsed time', () => {
+  const { game, orbit, clock, element, advance, currentGame } = setup();
+  game.deadline = 2.5;
+  advance(2);
+  game.shots.push({ radius: orbit + 33, angle: 0, speed: 0, launch: 2.2 });
+  clock.now = 2200;
+  advance(2.2);
+  assert.equal(game.deadline, 2.2);
+  assert.equal(currentGame(), null);
+  assert.equal(element('time').textContent, '0');
+  assert.equal(element('over').hidden, false);
+  assert.equal(element('final-time-penalty').hidden, false);
+  assert.equal(element('final-time-penalty').textContent, 'Time: 0 · -1s');
+  assert.equal(element('summary').textContent, '00:02 · Best: 0');
+  element('retry').onclick();
+  assert.equal(element('final-time-penalty').hidden, true);
+  assert.equal(element('time-penalty').textContent, '');
+});
+
+test('expired targets and tutorial misses do not deduct time or show a penalty', () => {
+  const { game, orbit, element, advance, showScreen, currentGame } = setup();
+  game.targets.push({ slot: 0, born: 0, x: 1, y: 0, color: 0 });
+  advance(game.life);
+  assert.equal(game.deadline, 30);
+  assert.equal(element('time-penalty').textContent, '');
+  showScreen('tutorial');
+  const tutorial = currentGame();
+  tutorial.shots.push({ radius: orbit + 33, angle: 0, speed: 0, launch: 10 });
+  advance(10);
+  assert.equal(tutorial.deadline, Infinity);
+  assert.equal(element('time-penalty').textContent, '');
 });
 
 test('hits can exceed 30 seconds and Rotate does not change the deadline', () => {
@@ -887,11 +959,11 @@ test('hits can exceed 30 seconds and Rotate does not change the deadline', () =>
     hitAt(now);
     advance(now);
   }
-  assert.equal(game.deadline, 38);
+  assert.equal(game.deadline, 42);
   clock.now = 4000;
   element('rotate').onclick();
-  assert.equal(game.deadline, 38);
-  assert.equal(element('time').textContent, 34);
+  assert.equal(game.deadline, 42);
+  assert.equal(element('time').textContent, 38);
 });
 
 test('three and six consecutive hits apply 2x and 3x to the hit and HUD, with a 3x cap', () => {
@@ -1355,6 +1427,7 @@ test('Explode consumes a use only when released, fires five arms, and cannot cha
     assert.equal(button.disabled, i === 4);
     assert.equal(game.shots.slice(-5).length, 5);
     assert.deepEqual(Array.from(game.shots.slice(-5), shot => shot.armIndex), [0, 1, 2, 3, 4]);
+    game.shots = [];
   }
   assert.equal(game.usedPowerUp, true);
   assert.equal(game.powerUps.rotate, 15);

@@ -31,7 +31,7 @@
       </header>
       <div class="screen-content" id="game-content">
         <div class="game-hud">
-          <div>Time<strong id="time">30</strong></div>
+          <div class="timer">Time<strong id="time">30</strong><span id="time-penalty" aria-hidden="true"></span><span class="sr-only" id="time-announcement" role="status"></span></div>
           <div>Score<strong id="score">0</strong><span class="streak" aria-live="polite">Streak <span id="streak">0</span> · <span id="multiplier">1×</span></span></div>
         </div>
         <div id="board"></div>
@@ -43,6 +43,7 @@
       </div>
       <div class="screen-content game-over" id="over" hidden>
         <h3>Game over</h3>
+        <p id="final-time-penalty" hidden></p>
         <strong id="result"></strong>
         <p id="summary"></p>
         <p id="best-streak"></p>
@@ -85,7 +86,7 @@
             <button id="tutorial-fire">Fire</button>
           </div>
           <p>The next arm of the spiral has a subtle glow and turns purple when you hold Fire or Space. Release to fire its tip at a target. Each shot advances to the next arm in sequence. Hit targets to add time on the clock to keep playing.</p>
-          <p>Aim along the dotted line when shown. Smaller targets earn more points. Each hit adds 2 seconds to the clock.</p>
+          <p>Aim along the dotted line when shown. Smaller targets earn more points. Each hit adds 3 seconds to the clock; each shot that misses takes 1 second away.</p>
           <button class="primary" id="try">Play</button>
         </div>
         <div class="tab-panel" id="tips" role="tabpanel" aria-labelledby="tips-tab" hidden>
@@ -93,7 +94,7 @@
           <p>Hold Explode to charge all five arms, then release to fire them together. You get 15 uses of Rotate and five uses of Explode per game.</p>
           <p>Targets move around the outer ring. They spin into view, stop spinning at full size, and spin back out as they shrink. Aim for a smaller target to earn more points.</p>
           <p>Watch for the occasional full spiral icon target. It is worth 15 base points at any size.</p>
-          <p>Three consecutive hits earn 2× points; six earn 3×. A missed shot resets the streak, but an expired target does not.</p>
+          <p>Three consecutive hits earn 2× points; six earn 3×. A missed shot resets the streak and takes 1 second off the clock, but an expired target does neither.</p>
           <p>Difficulty changes the aiming guide and target limit: Easy shows the full line and allows 15 targets; Medium (default) shows half the line and allows 11; Hard hides the line and allows 7.</p>
           <p>Turn on Show target ring in Settings to display the dashed outer ring. It is off by default.</p>
         </div>
@@ -121,7 +122,7 @@
         <div class="tab-panel" id="about" role="tabpanel" aria-labelledby="about-tab" hidden>
           <p>created by: <strong>Austin Laugesen</strong></p>
           <p>email: <a href="mailto:alaug@outlook.com">alaug@outlook.com</a></p>
-          <p>version: 1.2026.12.24</p>
+          <p>version: 1.2026.12.27</p>
         </div>
         <div class="tab-panel" id="games" role="tabpanel" aria-labelledby="games-tab" hidden>
           <div class="games-grid">

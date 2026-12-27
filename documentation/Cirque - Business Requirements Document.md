@@ -66,7 +66,8 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 ## **3.5 Game Timer**
 
 * **Active Clock:** The game runs on a continuous countdown clock starting at 30 seconds.
-* **Target Hit Bonus:** Successful collision with any active target immediately adds 2 seconds to the current clock. Multiple hits add 2 seconds each; there is no cap.
+* **Target Hit Bonus:** Successful collision with any active target immediately adds 3 seconds to the current clock. Multiple hits add 3 seconds each; there is no cap.
+* **Miss Penalty:** Each projectile that leaves the board without hitting a target subtracts 1 second. A brief `-1s` indicator appears next to Time (or the combined deduction for simultaneous misses, such as `-5s`); if the penalty ends the game, Game Over also shows the deduction. An expired target or canceled charge does not subtract time. The tutorial is unaffected.
 
 ## **3.6 In-Game Power-Ups**
 

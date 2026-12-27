@@ -103,6 +103,7 @@ const regrowDuration = .22;
 const tipLength = 15;
 const powerUpLimit = 5;
 const rotateLimit = 15;
+const timePenaltyDuration = .8;
 const bonusTargetPoints = 15;
 const bonusTargetInterval = 8;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -318,9 +319,11 @@ function start() {
     usedPowerUp: false, powerUps: { rotate: rotateLimit, explode: powerUpLimit },
     score: 0, streak: 0, bestStreak: 0, multiplier: 1, targets: [], shots: [], bursts: [], offset: Math.random() * tau,
     ready: now, input: null, release: null, armIndex: 1, nextArm: null, exploding: false,
-    next: now + entranceDuration, initialSpawns: 6, spawnsSinceBonus: 0
+    next: now + entranceDuration, initialSpawns: 6, spawnsSinceBonus: 0, penaltyUntil: null, finalPenalty: null
   };
   for (const id of ['fire', 'explode']) $(id).classList.remove('charging');
+  clearTimePenalty();
+  $('final-time-penalty').hidden = true;
   updatePowerUps();
   updateStreak();
   resize();
@@ -350,6 +353,20 @@ function resetStreak() {
   game.streak = 0;
   updateStreak();
 }
+function clearTimePenalty() {
+  $('time-penalty').classList.remove('visible');
+  $('time-penalty').textContent = '';
+  $('time-announcement').textContent = '';
+}
+function showTimePenalty(seconds, now) {
+  const indicator = $('time-penalty');
+  indicator.textContent = `-${seconds}s`;
+  indicator.classList.remove('visible');
+  void indicator.offsetWidth;
+  indicator.classList.add('visible');
+  $('time-announcement').textContent = `${seconds} ${seconds === 1 ? 'second' : 'seconds'} deducted.`;
+  game.penaltyUntil = now + timePenaltyDuration;
+}
 function finish(now, timeout) {
   const elapsed = now - game.start;
   data.longest = Math.max(data.longest, elapsed);
@@ -359,9 +376,15 @@ function finish(now, timeout) {
   $('result').textContent = `${game.score} ${game.score === 1 ? 'point' : 'points'}`;
   $('summary').textContent = `${duration(elapsed)} · Best: ${data.best}`;
   $('best-streak').textContent = `Best streak: ${game.bestStreak} ${game.bestStreak === 1 ? 'hit' : 'hits'}`;
+  const finalPenalty = game.finalPenalty;
   game = null;
+  clearTimePenalty();
   for (const id of ['fire', 'explode']) $(id).classList.remove('charging');
   if (timeout) {
+    $('time').textContent = '0';
+    $('time').classList.add('urgent');
+    $('final-time-penalty').hidden = !finalPenalty;
+    if (finalPenalty) $('final-time-penalty').textContent = `Time: 0 · -${finalPenalty}s`;
     $('game-content').hidden = true;
     $('over').hidden = false;
     $('retry').focus({ preventScroll: true });
@@ -412,15 +435,19 @@ function step(now) {
     g.next = now + (g.initialSpawns ? targetStagger : g.interval);
   }
   g.bursts = g.bursts.filter(b => now - b.hit < .55);
-  let missed = false;
+  let missed = 0;
   g.shots = g.shots.filter(shot => {
     if (now < shot.launch) return true;
     const p = position(shot, now);
     if (Math.hypot(p.x, p.y) <= orbit + 32) return true;
-    missed = true;
+    missed++;
     return false;
   });
-  if (missed && !g.tutorial) resetStreak();
+  if (missed && !g.tutorial) {
+    resetStreak();
+    g.deadline = Math.max(now, g.deadline - missed);
+    showTimePenalty(missed, now);
+  }
   g.shots = g.shots.filter(shot => {
     if (now < shot.launch) return true;
     const p = position(shot, now);
@@ -447,7 +474,7 @@ function step(now) {
         data.highestStreak = Math.max(data.highestStreak, g.bestStreak);
         if (record) save();
         $('score').textContent = g.score;
-        g.deadline += 2;
+        g.deadline += 3;
       }
       g.bursts.push({ ...t, r, hit: now, reward });
       g.targets.splice(g.targets.indexOf(t), 1);
@@ -455,7 +482,10 @@ function step(now) {
     }
     return true;
   });
-  if (now >= g.deadline) finish(g.deadline, true);
+  if (now >= g.deadline) {
+    if (missed && !g.tutorial) g.finalPenalty = missed;
+    finish(g.deadline, true);
+  }
 }
 function advance(now) {
   // Substep across dropped frames so a projectile cannot skip a small target.
@@ -466,6 +496,10 @@ function advance(now) {
     step(next);
   }
   if (game && !game.tutorial) {
+    if (game.penaltyUntil !== null && now >= game.penaltyUntil) {
+      clearTimePenalty();
+      game.penaltyUntil = null;
+    }
     const seconds = Math.ceil(game.deadline - now);
     if ($('time').textContent !== String(seconds)) $('time').textContent = seconds;
     $('time').classList.toggle('urgent', seconds <= 5);

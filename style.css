@@ -7,6 +7,7 @@
   --line: #e3dbf9;
   --muted: #665a78;
   --fire-accent: #9333ea;
+  --penalty: #c92e54;
   --button: linear-gradient(110deg,#794afa,#6734de);
   --font-family: Gotham, 'Avenir Next', 'Century Gothic', system-ui, sans-serif;
   font: 700 16px/1.45 var(--font-family);
@@ -21,6 +22,7 @@
   --line: #493379;
   --muted: #beb0d6;
   --fire-accent: #d982ff;
+  --penalty: #ff6b89;
   --button: linear-gradient(110deg,#9727fb,#5327ff);
 }
 body { margin: 0; background: var(--bg); overscroll-behavior: none; user-select: none; }
@@ -81,6 +83,11 @@ nav .primary svg { color: inherit; }
 #game-content { display: grid; grid-template-rows: auto minmax(0,1fr) auto; padding: 0 20px max(12px,env(safe-area-inset-bottom)); overflow: hidden; }
 .game-hud { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 16px 0 4px; text-align: center; }
 .game-hud div { min-width: 72px; color: var(--ink); text-transform: uppercase; font-size: 13px; letter-spacing: .1em; font-weight: 700; }
+.timer { position: relative; }
+#time-penalty { position: absolute; top: 24px; left: calc(100% + 6px); color: var(--penalty); font-size: 15px; letter-spacing: 0; white-space: nowrap; opacity: 0; pointer-events: none; }
+#time-penalty.visible { animation: time-penalty .8s ease-out both; }
+@keyframes time-penalty { 0% { opacity: 0; transform: translateY(6px); } 15%, 70% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { #time-penalty.visible { animation: none; opacity: 1; } }
 .streak { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; letter-spacing: .02em; text-transform: none; white-space: nowrap; }
 .streak span { color: var(--accent); }
 .streak span.active { color: var(--fire-accent); }
@@ -105,6 +112,7 @@ footer button:disabled:active { transform: none; }
 #explode.charging .power-count { background: #ffffff30; color: white; }
 .game-over { text-align: center; padding-top: 60px; }
 .game-over h3 { font-size: 29px; margin: 0 0 20px; }
+#final-time-penalty { color: var(--penalty); margin: -10px 0 16px; }
 .game-over .primary { margin: 24px auto 8px; }
 .stats-container { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-content: start; gap: 15px; }
 .stat-card { padding: 25px 20px; text-align: center; background: var(--bg); border-radius: 16px; box-shadow: 0 4px 15px #2018381a; }
