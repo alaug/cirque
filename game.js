@@ -303,8 +303,8 @@ function tutorialTargetPosition() {
   return { x, y };
 }
 function tutorialTarget(now) {
-  game.targetArm = (game.armIndex + 1) % spiralArms.length;
-  game.targets.push({ slot: 0, born: now, ...tutorialTargetPosition(), color: 0 });
+  game.targetArm = upcomingArm();
+  game.targets = [{ slot: 0, born: now, ...tutorialTargetPosition(), color: 0 }];
   $('tutorial-prompt').textContent = 'Fire to hit the target.';
 }
 function start() {
@@ -466,6 +466,7 @@ function step(now) {
     const p = position(shot, now);
     if (Math.hypot(p.x, p.y) <= orbit + 32) return true;
     missed++;
+    if (g.tutorial && shot.tutorialTarget && g.targets.includes(shot.tutorialTarget)) tutorialTarget(now);
     return false;
   });
   if (missed && !g.tutorial) {
@@ -483,11 +484,10 @@ function step(now) {
       const dy = Math.max(0, Math.abs(p.y - target.y) - 5 * scale);
       if (!r || dx * dx + dy * dy > r * r) continue;
       let reward = points(2 * r, t.bonus);
+      g.targets.splice(g.targets.indexOf(t), 1);
       if (g.tutorial) {
         g.hit = true;
-        g.fires = 0;
-        delete g.targetArm;
-        $('tutorial-prompt').textContent = 'Hit Fire 5 times.';
+        tutorialTarget(now);
       } else {
         g.streak++;
         g.bestStreak = Math.max(g.bestStreak, g.streak);
@@ -502,7 +502,6 @@ function step(now) {
         g.deadline += 3;
       }
       g.bursts.push({ ...t, r, hit: now, reward });
-      g.targets.splice(g.targets.indexOf(t), 1);
       return false;
     }
     return true;
@@ -592,7 +591,8 @@ function release(input, cancel = false) {
     game.shots.push({
       armIndex,
       angle: angle + geometry.angle, rotation: angle, radius: geometry.radius, size: geometry.size,
-      tip: geometry.tip, speed: game.direction * (2 + game.speed), launch
+      tip: geometry.tip, speed: game.direction * (2 + game.speed), launch,
+      tutorialTarget: game.tutorial && game.targetArm === armIndex ? game.targets[0] : null
     });
   }
   if (game.exploding) {
@@ -601,7 +601,6 @@ function release(input, cancel = false) {
   }
   game.ready = launch + regrowDuration;
   if (game.tutorial && game.fires < 5) {
-    if (game.fires === 0) game.hit = false;
     game.fires++;
     if (game.fires === 5) tutorialTarget(now);
   }

@@ -1230,10 +1230,12 @@ test('the tutorial shows the game spiral and Fire, then introduces a target for 
   assert.ok(Math.abs(impact.y - targetPoint.y) < .00001);
   advance(7);
   assert.equal(game.hit, true);
-  assert.equal(game.targets.length, 0);
+  assert.equal(game.targets.length, 1);
+  assert.notEqual(game.targets[0], target);
+  assert.equal(game.targetArm, 2);
   assert.equal(game.bursts.length, 1);
-  assert.equal(game.fires, 0);
-  assert.equal(element('tutorial-prompt').textContent, 'Hit Fire 5 times.');
+  assert.equal(game.fires, 5);
+  assert.equal(element('tutorial-prompt').textContent, 'Fire to hit the target.');
   assert.equal(storage.value, saved);
   assert.equal(JSON.parse(storage.value).highestStreak, 0);
 
@@ -1244,38 +1246,89 @@ test('the tutorial shows the game spiral and Fire, then introduces a target for 
   assert.equal(JSON.parse(storage.value).played, 2);
 });
 
-test('tutorial practice repeats after each target hit without resetting the current session', () => {
-  const { clock, element, showScreen, currentGame, advance, storage } = setup();
+test('tutorial target practice continues with a new hittable target for each next arm', () => {
+  const { clock, element, showScreen, currentGame, advance, storage, targetPosition, position, tutorialGeometry } = setup();
   showScreen('tutorial');
   const button = element('tutorial-fire'), game = currentGame(), saved = storage.value;
-  for (let round = 0; round < 3; round++) {
-    const base = round * 10;
-    assert.equal(element('tutorial-prompt').textContent, 'Hit Fire 5 times.');
-    for (let i = 1; i <= 5; i++) {
-      clock.now = (base + i) * 1000;
-      button.onclick({ detail: 0 });
-      assert.equal(game.fires, i);
-      assert.equal(game.hit, false);
-      assert.equal(game.targets.length, i === 5 ? 1 : 0);
-      assert.equal(element('tutorial-prompt').textContent, i === 5 ? 'Fire to hit the target.' : 'Hit Fire 5 times.');
-    }
-    const target = game.targets[0];
-    clock.now = (base + 6) * 1000;
+  for (let i = 1; i <= 5; i++) {
+    clock.now = i * 1000;
     button.onclick({ detail: 0 });
-    advance(base + 6.3);
+    assert.equal(game.fires, i);
+    assert.equal(game.hit, false);
+    assert.equal(game.targets.length, i === 5 ? 1 : 0);
+    assert.equal(element('tutorial-prompt').textContent, i === 5 ? 'Fire to hit the target.' : 'Hit Fire 5 times.');
+  }
+  let previousTarget = game.targets[0], previousBurst = null;
+  for (let round = 0; round < 6; round++) {
+    const base = 6 + round * 2;
+    const target = game.targets[0];
+    const arm = (round + 1) % 5;
+    assert.equal(game.targetArm, arm);
+    assert.equal(game.targets.length, 1);
+    if (round) assert.notEqual(target, previousTarget);
+    const geometry = tutorialGeometry(arm);
+    const point = targetPosition(target, base);
+    assert.ok(Math.abs(point.x - (geometry.radius * Math.cos(geometry.angle) - Math.sqrt(105 ** 2 - geometry.radius ** 2) * Math.sin(geometry.angle))) < .00001);
+    assert.ok(Math.abs(point.y - (geometry.radius * Math.sin(geometry.angle) + Math.sqrt(105 ** 2 - geometry.radius ** 2) * Math.cos(geometry.angle))) < .00001);
+    clock.now = base * 1000;
+    button.onclick({ detail: 0 });
+    const shot = game.shots.at(-1);
+    assert.equal(shot.armIndex, arm);
+    assert.equal(shot.tutorialTarget, target);
+    const impact = position(shot, shot.launch + Math.sqrt(105 ** 2 - geometry.radius ** 2) / (105 * shot.speed));
+    assert.ok(Math.abs(impact.x - point.x) < .00001);
+    assert.ok(Math.abs(impact.y - point.y) < .00001);
+    advance(base + .3);
     assert.equal(game.targets[0], target);
     assert.equal(element('tutorial-prompt').textContent, 'Fire to hit the target.');
     assert.equal(game.fires, 5);
-    advance(base + 7);
+    advance(base + 1);
     assert.equal(game.hit, true);
-    assert.equal(game.fires, 0);
-    assert.equal(game.targetArm, undefined);
-    assert.equal(game.targets.length, 0);
+    assert.equal(game.fires, 5);
+    assert.equal(game.targetArm, (arm + 1) % 5);
+    assert.equal(game.targets.length, 1);
+    assert.notEqual(game.targets[0], target);
     assert.equal(game.bursts.length, 1);
-    assert.equal(element('tutorial-prompt').textContent, 'Hit Fire 5 times.');
+    assert.notEqual(game.bursts[0], previousBurst);
+    assert.equal(game.bursts[0].slot, target.slot);
+    assert.ok(game.bursts[0].hit > base);
+    assert.equal(element('tutorial-prompt').textContent, 'Fire to hit the target.');
     assert.equal(currentGame(), game);
     assert.equal(storage.value, saved);
+    previousTarget = target;
+    previousBurst = game.bursts[0];
   }
+});
+
+test('a missed tutorial target is replaced for the next arm without restarting practice', () => {
+  const { clock, element, showScreen, currentGame, advance } = setup();
+  showScreen('tutorial');
+  const button = element('tutorial-fire'), game = currentGame();
+  for (let i = 1; i <= 5; i++) {
+    clock.now = i * 1000;
+    button.onclick({ detail: 0 });
+  }
+  const target = game.targets[0];
+  clock.now = 6000;
+  button.onclick({ detail: 0 });
+  const shot = game.shots.at(-1);
+  assert.equal(shot.tutorialTarget, target);
+  shot.angle += Math.PI / 2;
+  advance(7);
+  assert.notEqual(game.targets[0], target);
+  assert.equal(game.targetArm, 2);
+  assert.equal(game.targets.length, 1);
+  assert.equal(game.fires, 5);
+  assert.equal(game.hit, false);
+  assert.equal(game.bursts.length, 0);
+  assert.equal(element('tutorial-prompt').textContent, 'Fire to hit the target.');
+  clock.now = 8000;
+  button.onclick({ detail: 0 });
+  assert.equal(game.shots.at(-1).armIndex, 2);
+  assert.equal(game.shots.at(-1).tutorialTarget, game.targets[0]);
+  advance(9);
+  assert.equal(game.hit, true);
+  assert.equal(game.targetArm, 3);
 });
 
 test('the tutorial draws on its own scrolling canvas in local coordinates at every board position', () => {
