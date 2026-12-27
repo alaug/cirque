@@ -1184,10 +1184,15 @@ test('the tutorial shows the game spiral and Fire, then introduces a target for 
   assert.doesNotMatch(tutorialMarkup, /<button\b[^>]*>\s*Play\s*<\/button>/);
   assert.doesNotMatch(tutorialMarkup, /id="try"/);
   assert.doesNotMatch(tutorialMarkup, /role="tablist"|role="tab"|id="(?:basics|tips)-tab"/);
-  assert.match(tutorialMarkup, /<p>Arms of the spiral fire in sequence\.<\/p>\s*<p>Smaller targets earn more points\.[\s\S]*?<\/div>\s*<div class="tutorial-content" id="tips">\s*<h3 id="tips-title">Tips<\/h3>\s*<p>Rotate skips to the next arm to fire\.<\/p>\s*<p>Explode fires all five arms together\.<\/p>\s*<p>The occasional full spiral icon target is worth more\.<\/p>\s*<p>A missed shot takes 1 second off the clock\.<\/p>/);
+  assert.match(tutorialMarkup, /Arms of the spiral fire in sequence\.[\s\S]*?Smaller targets earn more points\.[\s\S]*?<div class="tutorial-content" id="tips">\s*<h3 id="tips-title">Tips<\/h3>/);
+  assert.match(tutorialMarkup, /Rotate skips to the next arm to fire\.[\s\S]*?Explode fires all five arms together\.[\s\S]*?The occasional full spiral icon target is worth more\.[\s\S]*?Each hit adds 3 seconds to the clock; each missed shot takes 1 second away\./);
   assert.match(homeMarkup, /<div class="tabs" role="tablist" aria-label="More sections">/);
-  assert.match(styles, /#tutorial-board\s*\{[^}]*position: relative;[^}]*width: min\(100%,360px\);[^}]*overflow: hidden;/);
+  assert.match(styles, /#tutorial\s*\{\s*max-width: none; \}/);
+  assert.match(styles, /#tutorial \.screen-header, #tutorial \.screen-content\s*\{ padding-inline: clamp\(12px,3vw,20px\); \}/);
+  assert.match(styles, /#tutorial \.screen-content\s*\{ min-width: 0; \}/);
+  assert.match(styles, /#tutorial-board\s*\{[^}]*position: relative;[^}]*width: 100%;[^}]*overflow: hidden;/);
   assert.match(styles, /#tutorial-board canvas\s*\{ position: absolute; \}/);
+  assert.match(styles, /#tutorial-fire\s*\{ width: min\(100%,360px\);/);
   assert.match(styles, /#tutorial-fire\.charging\s*\{[^}]*color: var\(--fire-accent\)/);
   const { clock, element, showScreen, currentGame, storage, advance, draw, images, palettes, targetSprite,
     targetPosition, position, tutorialGeometry, ringAngle } = setup();
@@ -1357,13 +1362,22 @@ test('the tutorial draws on its own scrolling canvas in local coordinates at eve
   assert.deepEqual(tutorialPen.translates[0], { x: 150, y: 100 });
   assert.deepEqual(tutorialPen.clears.at(-1), [0, 0, 300, 200]);
 
+  element('tutorial-board').getBoundingClientRect = () => ({ x: 20, y: 120, width: 600, height: 260 });
+  dispatchWindow('resize');
+  tutorialPen.translates.length = 0;
+  draw(2.5);
+  assert.equal(tutorialCanvas.width, 600);
+  assert.equal(tutorialCanvas.height, 260);
+  assert.deepEqual(tutorialPen.translates[0], { x: 300, y: 130 });
+  assert.deepEqual(tutorialPen.clears.at(-1), [0, 0, 600, 260]);
+
   assert.equal(element('basics').hidden, false);
   assert.equal(element('tips').hidden, false);
   dispatchWindow('resize');
   const cleared = tutorialPen.clears.length;
   draw(3);
   assert.equal(tutorialPen.clears.length, cleared + 1);
-  assert.equal(tutorialPen.translates[0].x, 150);
+  assert.equal(tutorialPen.translates[0].x, 300);
 });
 
 test('More keeps its tabs while the tutorial shows basics and tips together', () => {

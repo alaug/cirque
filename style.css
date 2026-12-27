@@ -79,6 +79,9 @@ nav .primary svg { color: inherit; }
 .back-btn svg { width: 24px; height: 24px; }
 .screen-content { padding: 20px; overflow: auto; touch-action: pan-y; flex: 1; min-height: 0; }
 #game { max-width: 650px; touch-action: none; }
+#tutorial { max-width: 90%; }
+#tutorial .screen-header, #tutorial .screen-content { padding-inline: clamp(12px,3vw,20px); }
+#tutorial .screen-content { min-width: 0; }
 .game-screen, .game-screen * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #game-content { display: grid; grid-template-rows: auto minmax(0,1fr) auto; padding: 0 20px max(12px,env(safe-area-inset-bottom)); overflow: hidden; }
 .game-hud { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 16px 0 4px; text-align: center; }
@@ -133,7 +136,7 @@ footer button:disabled:active { transform: none; }
 .tab-panel p, .tutorial-content p { margin: 0 0 20px; line-height: 1.6; }
 .tutorial-demo { display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 8px; justify-items: center; height: clamp(240px,48dvh,390px); margin-bottom: 20px; }
 .tutorial-demo p { margin: 0; text-align: center; }
-#tutorial-board { position: relative; width: min(100%,360px); height: 100%; min-height: 0; overflow: hidden; }
+#tutorial-board { position: relative; width: 100%; height: 100%; min-height: 0; overflow: hidden; }
 #tutorial-board canvas { position: absolute; }
 #tutorial h3 { margin: 24px 0 12px; font-size: 20px; }
 #about strong { display: inline; font-size: inherit; color: var(--ink); }
