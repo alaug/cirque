@@ -45,12 +45,12 @@ function setup(saved = null) {
     });
   }
   element('home').querySelector = selector => element(selector === '.brand' ? 'home-brand' : 'home-nav');
-  const tutorialTabs = [element('basics-tab'), element('tips-tab')];
-  for (const [index, tab] of tutorialTabs.entries()) {
-    tab.parentElement = { querySelectorAll: () => tutorialTabs };
-    tab.setAttribute('aria-controls', index === 0 ? 'basics' : 'tips');
+  const moreTabs = [element('settings-tab'), element('about-tab'), element('games-tab')];
+  for (const [index, tab] of moreTabs.entries()) {
+    tab.parentElement = { querySelectorAll: () => moreTabs };
+    tab.setAttribute('aria-controls', ['settings', 'about', 'games'][index]);
   }
-  element('tips').hidden = true;
+  element('about').hidden = element('games').hidden = true;
   element('tutorial-board').getBoundingClientRect = () => ({ x: 20, y: 120, width: 360, height: 260 });
   const tutorialCanvas = element('tutorial-canvas');
   tutorialCanvas.width = tutorialCanvas.height = 0;
@@ -118,7 +118,7 @@ function setup(saved = null) {
   const motion = { matches: false };
   const context = vm.createContext({
     document: {
-      getElementById: element, querySelector: () => canvas, querySelectorAll: () => [],
+      getElementById: element, querySelector: () => canvas, querySelectorAll: selector => selector === '[role=tab]' ? moreTabs : [],
       createElement,
       documentElement: { classList: { toggle(name, force) { if (force) rootClasses.add(name); else rootClasses.delete(name); } } }
     },
@@ -1183,6 +1183,9 @@ test('the tutorial shows the game spiral and Fire, then introduces a target for 
   const tutorialMarkup = homeMarkup.match(/<section id="tutorial"[\s\S]*?<\/section>/)[0];
   assert.doesNotMatch(tutorialMarkup, /<button\b[^>]*>\s*Play\s*<\/button>/);
   assert.doesNotMatch(tutorialMarkup, /id="try"/);
+  assert.doesNotMatch(tutorialMarkup, /role="tablist"|role="tab"|id="(?:basics|tips)-tab"/);
+  assert.match(tutorialMarkup, /<p>Arms of the spiral fire in sequence\.<\/p>\s*<p>Smaller targets earn more points\.[\s\S]*?<\/div>\s*<div class="tutorial-content" id="tips">\s*<h3 id="tips-title">Tips<\/h3>\s*<p>Rotate skips to the next arm to fire\.<\/p>\s*<p>Explode fires all five arms together\.<\/p>\s*<p>The occasional full spiral icon target is worth more\.<\/p>\s*<p>A missed shot takes 1 second off the clock\.<\/p>/);
+  assert.match(homeMarkup, /<div class="tabs" role="tablist" aria-label="More sections">/);
   assert.match(styles, /#tutorial-board\s*\{[^}]*position: relative;[^}]*width: min\(100%,360px\);[^}]*overflow: hidden;/);
   assert.match(styles, /#tutorial-board canvas\s*\{ position: absolute; \}/);
   assert.match(styles, /#tutorial-fire\.charging\s*\{[^}]*color: var\(--fire-accent\)/);
@@ -1354,12 +1357,34 @@ test('the tutorial draws on its own scrolling canvas in local coordinates at eve
   assert.deepEqual(tutorialPen.translates[0], { x: 150, y: 100 });
   assert.deepEqual(tutorialPen.clears.at(-1), [0, 0, 300, 200]);
 
-  element('basics').hidden = true;
+  assert.equal(element('basics').hidden, false);
+  assert.equal(element('tips').hidden, false);
   dispatchWindow('resize');
   const cleared = tutorialPen.clears.length;
   draw(3);
   assert.equal(tutorialPen.clears.length, cleared + 1);
   assert.equal(tutorialPen.translates[0].x, 150);
+});
+
+test('More keeps its tabs while the tutorial shows basics and tips together', () => {
+  const { element, showScreen } = setup();
+  showScreen('more');
+  const settings = element('settings-tab'), games = element('games-tab');
+  games.onclick();
+  assert.equal(element('settings').hidden, true);
+  assert.equal(element('games').hidden, false);
+  assert.equal(games.getAttribute('aria-selected'), true);
+  assert.equal(settings.tabIndex, -1);
+  games.onkeydown({ key: 'Home', preventDefault() {} });
+  assert.equal(element('settings').hidden, false);
+  assert.equal(element('games').hidden, true);
+  assert.equal(settings.tabIndex, 0);
+
+  showScreen('tutorial');
+  assert.equal(element('basics').hidden, false);
+  assert.equal(element('tips').hidden, false);
+  assert.equal(element('basics-tab').onclick, undefined);
+  assert.equal(element('tips-tab').onclick, undefined);
 });
 
 test('tutorial Fire supports cancellation and keyboard or click input, and resets when reopened', () => {

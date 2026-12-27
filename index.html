@@ -75,24 +75,17 @@
         <h2 id="tutorialTitle">Tutorial</h2>
       </header>
       <div class="screen-content">
-        <div class="tabs" role="tablist" aria-label="Tutorial sections">
-          <button class="tab" id="basics-tab" role="tab" aria-selected="true" aria-controls="basics">basics</button>
-          <button class="tab" id="tips-tab" role="tab" aria-selected="false" aria-controls="tips" tabindex="-1">tips</button>
-        </div>
-        <div class="tab-panel" id="basics" role="tabpanel" aria-labelledby="basics-tab">
+        <div class="tutorial-content" id="basics">
           <div class="tutorial-demo">
             <p id="tutorial-prompt" aria-live="polite">Hit Fire 5 times.</p>
             <div id="tutorial-board" aria-hidden="true"><canvas id="tutorial-canvas"></canvas></div>
             <button id="tutorial-fire">Fire</button>
           </div>
-          <p>Arms of the spiral fire in sequence.</p>
-          <p>Smaller targets earn more points. Each hit adds 3 seconds to the clock; each missed shot takes 1 second away.</p>
-        </div>
-        <div class="tab-panel" id="tips" role="tabpanel" aria-labelledby="tips-tab" hidden>
-          <p>Rotate skips to the next arm to fire.</p>
-          <p>Explode fires all five arms together.</p>
-          <p>The occasional full spiral icon target is worth more.</p>
-          <p>A missed shot takes 1 second off the clock.</p>
+          <p>- Arms of the spiral fire in sequence.</br>- Smaller targets earn more points.</p>
+          </div>
+        <div class="tutorial-content" id="tips">
+          <h3 id="tips-title">Tips</h3>
+          <p>- Rotate skips to the next arm to fire.</br>-Explode fires all five arms together.</br>-The occasional full spiral icon target is worth more.</br>-Each hit adds 3 seconds to the clock; each missed shot takes 1 second away.</p>
         </div>
       </div>
     </section>

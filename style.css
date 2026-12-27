@@ -130,11 +130,12 @@ footer button:disabled:active { transform: none; }
 .tab { position: relative; min-height: 44px; padding: 10px 5px; color: var(--muted); font-weight: 700; font-size: 19px; }
 .tab[aria-selected=true] { color: var(--ink); }
 .tab[aria-selected=true]::after { content: ""; position: absolute; bottom: -2px; left: 0; right: 0; height: 2px; background: var(--ink); }
-.tab-panel p { margin: 0 0 20px; line-height: 1.6; }
+.tab-panel p, .tutorial-content p { margin: 0 0 20px; line-height: 1.6; }
 .tutorial-demo { display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 8px; justify-items: center; height: clamp(240px,48dvh,390px); margin-bottom: 20px; }
 .tutorial-demo p { margin: 0; text-align: center; }
 #tutorial-board { position: relative; width: min(100%,360px); height: 100%; min-height: 0; overflow: hidden; }
 #tutorial-board canvas { position: absolute; }
+#tutorial h3 { margin: 24px 0 12px; font-size: 20px; }
 #about strong { display: inline; font-size: inherit; color: var(--ink); }
 h3 { margin: 24px 0 10px; font-size: 14px; }
 .options { display: flex; padding: 4px; background: var(--soft); border-radius: 18px; }

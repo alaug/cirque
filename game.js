@@ -186,7 +186,6 @@ function showScreen(name) {
     else if (!game && changed) $('retry').focus();
     else resize();
   } else if (name === 'tutorial' && changed) {
-    if ($('basics').hidden) selectTab($('basics-tab'));
     resetTutorial();
     resize();
     $(name).querySelector('.back-btn').focus({ preventScroll: true });
@@ -205,10 +204,6 @@ function selectTab(button) {
     tab.setAttribute('aria-selected', selected);
     tab.tabIndex = selected ? 0 : -1;
     $(tab.getAttribute('aria-controls')).hidden = !selected;
-  }
-  if (activeScreen === 'tutorial') {
-    if ($('basics').hidden && game?.tutorial && game.input !== null) release(game.input, true);
-    resize();
   }
 }
 for (const tab of document.querySelectorAll('[role=tab]')) {
@@ -242,7 +237,6 @@ function resize() {
   gameCtx.lineCap = 'round';
   const tutorial = activeScreen === 'tutorial';
   ctx = tutorial ? tutorialCtx : gameCtx;
-  if (tutorial && $('basics').hidden) return;
   const rect = $(tutorial ? 'tutorial-board' : 'board').getBoundingClientRect();
   if (tutorial) {
     if (!rect.width || !rect.height) return;
@@ -1125,7 +1119,6 @@ function draw(now) {
   const surface = tutorial ? tutorialCanvas : canvas;
   ctx = tutorial ? tutorialCtx : gameCtx;
   ctx.clearRect(0, 0, surface.width, surface.height);
-  if (tutorial && $('basics').hidden) return;
   if (!game) {
     if (activeScreen === 'home') drawHomeSpirals(now);
     return;
