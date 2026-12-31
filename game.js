@@ -493,7 +493,7 @@ function step(now) {
         data.highestStreak = Math.max(data.highestStreak, g.bestStreak);
         if (record) save();
         $('score').textContent = g.score;
-        g.deadline += 3;
+        g.deadline += 2;
       }
       g.bursts.push({ ...t, r, hit: now, reward });
       return false;

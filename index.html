@@ -4,10 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Cirque</title>
+  <meta name="theme-color" content="#7240eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Cirque">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
   <script defer src="game.js"></script>
+  <script defer src="pwa.js"></script>
 </head>
 <body>
   <canvas aria-hidden="true"></canvas>
@@ -85,7 +90,7 @@
           </div>
         <div class="tutorial-content" id="tips">
           <h3 id="tips-title">Tips</h3>
-          <p>- Rotate skips to the next arm to fire.</br>- Explode fires all five arms together.</br>- The occasional full spiral icon target is worth more.</br>- Each hit adds 3 seconds to the clock; Missed shots a second away.</p>
+          <p>- Rotate skips to the next arm to fire.</br>- Explode fires all five arms together.</br>- The occasional full spiral icon target is worth more.</br>- Each hit adds 2 seconds to the clock; Missed shots take 1 second away.</p>
         </div>
       </div>
     </section>
@@ -111,7 +116,7 @@
         <div class="tab-panel" id="about" role="tabpanel" aria-labelledby="about-tab" hidden>
           <p>created by: <strong>Austin Laugesen</strong></p>
           <p>email: <a href="mailto:alaug@outlook.com">alaug@outlook.com</a></p>
-          <p>version: 1.2026.12.27</p>
+          <p>version: 1.2026.12.31</p>
         </div>
         <div class="tab-panel" id="games" role="tabpanel" aria-labelledby="games-tab" hidden>
           <div class="games-grid">

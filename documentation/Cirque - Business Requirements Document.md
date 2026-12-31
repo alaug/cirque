@@ -66,7 +66,7 @@ Product: Cirque \| Platform: Mobile Web (Single Page Application / SPA) \| Refer
 ## **3.5 Game Timer**
 
 * **Active Clock:** The game runs on a continuous countdown clock starting at 30 seconds.
-* **Target Hit Bonus:** Successful collision with any active target immediately adds 3 seconds to the current clock. Multiple hits add 3 seconds each; there is no cap.
+* **Target Hit Bonus:** Successful collision with any active target immediately adds 2 seconds to the current clock. Multiple hits add 2 seconds each; there is no cap.
 * **Miss Penalty:** Each projectile that leaves the board without hitting a target subtracts 1 second. A brief `-1s` indicator appears next to Time (or the combined deduction for simultaneous misses, such as `-5s`); if the penalty ends the game, Game Over also shows the deduction. An expired target or canceled charge does not subtract time. The tutorial is unaffected.
 
 ## **3.6 In-Game Power-Ups**
@@ -124,6 +124,8 @@ A lightweight, non-intrusive onboarding module presenting concise instruction:
 * **Viewport Adaptability:** Mobile-first touch optimization supporting dynamic aspect ratios, prevent-zoom gesture locks, and touch-drag cancellations, while preserving input fidelity on desktop pointer devices. No screen scrolls; layouts and spacing adapt to keep content and controls within the viewport.
 * **State Persistence:** Local client storage engine handles instantaneous retrieval and mutations for Stats tracking, Theme profile, Difficulty selection, and Show target ring without network dependencies.
 * **Apple Touch Icon:** The home-screen icon uses the neon spiral artwork on a solid dark background in an opaque 180x180 PNG, published as `apple-touch-icon.png` and linked from the page head. The artwork is scaled to 120% of its original size within that canvas. The source SVG keeps only the central spiral and its own glow, without the surrounding tile or background glow.
+* **Progressive Web App:** `manifest.webmanifest` enables installation as a standalone app with 192px and 512px PNG icons derived from the Apple touch icon. Serve the site over HTTPS (or localhost for development); opening `index.html` directly still supports the game, but not installation or offline caching. In supporting browsers, use the browser's Install app command; on iOS, use Safari's Share > Add to Home Screen.
+* **Offline & Updates:** After the first online visit finishes installing the service worker, the game, both themes, tutorial, settings, and statistics work offline, including reloads and hash links. External Games links and their icons still require a connection. The app shell is served from a versioned cache; bump the cache version in `sw.js` whenever a cached file changes. New versions activate after all existing Cirque tabs/windows close, preserving active games. Activation removes only older Cirque caches within the same deployment scope.
 
 # **8\. Open Items & Design Assets Needed**
 

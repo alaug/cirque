@@ -861,24 +861,24 @@ test('bonus targets award 15 base points at any size and use the current streak 
   assert.equal(game.streak, 3);
   assert.equal(element('score').textContent, 60);
   assert.equal(JSON.parse(storage.value).best, 60);
-  assert.equal(game.deadline, 39);
+  assert.equal(game.deadline, 36);
 });
 
-test('each hit adds three seconds to the current deadline', () => {
+test('each hit adds two seconds to the current deadline', () => {
   const { game, element, advance, hitAt } = setup();
   assert.equal(game.deadline, 30);
   assert.equal(element('time').textContent, '30');
 
   hitAt(5);
   advance(5);
-  assert.equal(game.deadline, 33);
+  assert.equal(game.deadline, 32);
   assert.equal(game.score > 0, true);
-  assert.equal(element('time').textContent, 28);
+  assert.equal(element('time').textContent, 27);
 
   hitAt(10);
   advance(10);
-  assert.equal(game.deadline, 36);
-  assert.equal(element('time').textContent, 26);
+  assert.equal(game.deadline, 34);
+  assert.equal(element('time').textContent, 24);
   assert.equal(game.targets.length, 0);
   assert.equal(game.shots.length, 0);
 });
@@ -916,7 +916,7 @@ test('simultaneous misses each deduct a second and resolve before same-frame hit
   hitAt(2, 2);
   for (let i = 0; i < 3; i++) game.shots.push({ radius: orbit + 33, angle: 0, speed: 0, launch: 2 });
   advance(2);
-  assert.equal(game.deadline, 30);
+  assert.equal(game.deadline, 29);
   assert.equal(game.streak, 1);
   assert.equal(element('time-penalty').textContent, '-3s');
   assert.equal(element('time-announcement').textContent, '3 seconds deducted.');
@@ -961,11 +961,11 @@ test('hits can exceed 30 seconds and Rotate does not change the deadline', () =>
     hitAt(now);
     advance(now);
   }
-  assert.equal(game.deadline, 42);
+  assert.equal(game.deadline, 38);
   clock.now = 4000;
   element('rotate').onclick();
-  assert.equal(game.deadline, 42);
-  assert.equal(element('time').textContent, 38);
+  assert.equal(game.deadline, 38);
+  assert.equal(element('time').textContent, 34);
 });
 
 test('three and six consecutive hits apply 2x and 3x to the hit and HUD, with a 3x cap', () => {
@@ -1198,7 +1198,7 @@ test('the tutorial shows the game spiral and Fire, then introduces a target for 
   assert.doesNotMatch(tutorialMarkup, /id="try"/);
   assert.doesNotMatch(tutorialMarkup, /role="tablist"|role="tab"|id="(?:basics|tips)-tab"/);
   assert.match(tutorialMarkup, /Arms of the spiral fire in sequence\.[\s\S]*?Smaller targets earn more points\.[\s\S]*?<div class="tutorial-content" id="tips">\s*<h3 id="tips-title">Tips<\/h3>/);
-  assert.match(tutorialMarkup, /Rotate skips to the next arm to fire\.[\s\S]*?Explode fires all five arms together\.[\s\S]*?The occasional full spiral icon target is worth more\.[\s\S]*?Each hit adds 3 seconds to the clock; (?:[Ee]ach )?[Mm]issed shots? takes? 1 second away\./);
+  assert.match(tutorialMarkup, /Rotate skips to the next arm to fire\.[\s\S]*?Explode fires all five arms together\.[\s\S]*?The occasional full spiral icon target is worth more\.[\s\S]*?Each hit adds 2 seconds to the clock; (?:[Ee]ach )?[Mm]issed shots? takes? 1 second away\./);
   assert.match(homeMarkup, /<div class="tabs" role="tablist" aria-label="More sections">/);
   assert.match(styles, /#tutorial\s*\{\s*max-width: 90%; \}/);
   assert.match(styles, /#tutorial \.screen-header, #tutorial \.screen-content\s*\{ padding-inline: clamp\(12px,3vw,20px\); \}/);
